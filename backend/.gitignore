@@ -1,0 +1,27 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Static analysis
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
