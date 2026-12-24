@@ -13,7 +13,7 @@
 | Mục tiêu release  | MVP v1.2 (CV-ready demo)         |
 | Thời gian dự kiến | 3–5 ngày                         |
 
-Tài liệu này mô tả sản phẩm, phạm vi chức năng và kiến trúc tổng thể. Kế hoạch triển khai và tiến độ được quản lý riêng trong `note_BeBetter_Roadmap.md`; quy định làm việc của Codex nằm trong `AGENTS.md`.
+Tài liệu này mô tả sản phẩm, phạm vi chức năng và kiến trúc tổng thể. Kế hoạch triển khai và tiến độ được quản lý riêng trong `note_BeBetter_Roadmap.md`; quy định làm việc của Codex nằm trong `AGENTS.md`. Các quyết định UI/UX đã duyệt tham chiếu `../../../UI/DESIGN.md` v1.1; semantic color tokens và font tokens lấy từ `frontend/app/globals.css`.
 
 ## 2. Project Overview
 
@@ -53,7 +53,7 @@ Các Feature ID dưới đây là định danh ổn định để tham chiếu t
 
 | ID        | Chức năng                                                             | Version |
 | --------- | --------------------------------------------------------------------- | ------- |
-| AUTH-01   | Đăng ký, đăng nhập bằng Clerk, Google OAuth và email                  | v1.0    |
+| AUTH-01   | Đăng ký/đăng nhập chỉ bằng Google OAuth qua Clerk, dùng chung Authentication Modal                  | v1.0    |
 | AUTH-02   | Session, JWT verification, protected routes và user isolation         | v1.0    |
 | AUTH-03   | Quản lý hồ sơ cơ bản bằng Clerk                                       | v1.0    |
 | AUTH-04   | Social login bổ sung                                                  | v1.3    |
@@ -91,7 +91,7 @@ Các Feature ID dưới đây là định danh ổn định để tham chiếu t
 
 | Version                                  | Mục tiêu                         | Phạm vi                                           |
 | ---------------------------------------- | -------------------------------- | ------------------------------------------------- |
-| v1.0 — AI Vocabulary Collector           | Thu thập từ vựng tự động         | AUTH-01–03, AI-01–06, VOC-01–03                   |
+| v1.0 — AI Vocabulary Collector           | Thu thập từ vựng tự động         | AUTH-01–03, AI-01–06, VOC-01–03; Landing Page và Authentication Modal |
 | v1.1 — Smart Learning System             | Hoàn thiện vòng lặp học tập      | SRS-01–04, ANA-01                                 |
 | v1.2 — Interactive Reader                | Đọc, nghe và hoàn thiện demo     | READ-01–03, kiểm thử, deployment, README          |
 | v1.3 — Multi-source Learning             | Mở rộng nguồn và quản lý học tập | AUTH-04, READ-04–05, SRC-01–02, AI-07, VOC-04     |
@@ -101,15 +101,35 @@ Mỗi version kế thừa chức năng của các version trước. v1.1 là ph�
 
 ## 7. CV-ready MVP Scope
 
-**Must-have:** đăng nhập và dữ liệu riêng từng user; scan ảnh/text bằng Gemini; validate và lọc từ trùng; xác nhận và lưu từ; quản lý vocabulary; flashcards, SM-2, daily review và dashboard cơ bản; kiểm thử các luồng quan trọng; public deployment và README.
+**Must-have:** Landing Page, Authentication Modal dùng chung chỉ có Google OAuth qua Clerk, dữ liệu riêng từng user; scan ảnh/text bằng Gemini; validate và lọc từ trùng; xác nhận và lưu từ; quản lý vocabulary; flashcards, SM-2, daily review và dashboard cơ bản; kiểm thử các luồng quan trọng; public deployment và README.
 
 **Target v1.2:** Interactive Reader, tra nghĩa từ đề xuất, lưu nhanh và TTS. Nếu còn thời gian, có thể xem xét URL extraction như stretch goal sau khi các chức năng chính ổn định.
 
 **Out of scope:** PDF, NLP nâng cao, FSRS, đánh giá phát âm, gamification, microservices, vector database và RAG.
 
-Các trang chính: Dashboard (`/dashboard`), AI Scanner (`/scan`), Vocabulary (`/vocabulary`), Daily Review (`/review`), Interactive Reader (`/reader`), cùng các trang authentication của Clerk. Đường dẫn là đề xuất, có thể điều chỉnh khi thiết kế UI.
+MVP v1.2 có đúng sáu trang chính và một Authentication Modal dùng chung; các route dưới đây đã được phê duyệt:
 
-Bản demo cần chứng minh được luồng thực tế từ đăng nhập → scan → xác nhận → lưu → ôn tập → cập nhật lịch và tiến độ. Không sử dụng dữ liệu giả để thay thế chức năng cốt lõi; số liệu ghi CV chỉ được công bố sau khi đo thực tế.
+| ID  | Trang / thành phần   | Route         | Access    |
+| --- | -------------------- | ------------- | --------- |
+| P01 | Landing Page         | `/`           | Public    |
+| P02 | Dashboard            | `/dashboard`  | Protected |
+| P03 | AI Scanner           | `/scan`       | Protected |
+| P04 | Vocabulary           | `/vocabulary` | Protected |
+| P05 | Daily Review         | `/review`     | Protected |
+| P06 | Interactive Reader   | `/reader`     | Protected |
+| M01 | Authentication Modal | Không có route riêng | Public |
+
+M01 là overlay, không phải trang. Không tạo trang Sign In/Sign Up riêng. Technical routes, OAuth callbacks cần cho Clerk, framework error pages và infrastructure endpoints không tính vào sáu trang chính. Landing Page và M01 thuộc v1.0; Dashboard và Daily Review thuộc v1.1; Interactive Reader thuộc v1.2.
+
+Navigation chỉ dùng sticky header, không có persistent navigation sidebar. Desktop dùng horizontal navigation; tablet/mobile dùng hamburger dropdown khi cần. Public Header gồm logo BeBetter, Home, Features, How It Works, Sign In và Get Started; Features và How It Works là anchor trong Landing Page. Application Header gồm logo, Dashboard, AI Scanner, Vocabulary, Review, Reader và account dropdown của Clerk.
+
+Có đúng hai shared layouts: **Public Layout** gồm Landing Page, Public Header, Footer và Authentication Modal; **Application Layout** gồm năm trang protected, Application Header, Main Content và Account Dropdown. Không có Authentication Layout riêng.
+
+Giữ định hướng Modern Learning Platform, light theme cho MVP, font Inter, logo BeBetter hiện có và semantic color tokens trong `frontend/app/globals.css`. Hỗ trợ desktop/tablet/mobile và đặt mục tiêu WCAG 2.2 AA; chi tiết visual và interaction tham chiếu `../../../UI/DESIGN.md` v1.1.
+
+Nghiệm thu UI MVP v1.2 phải bao phủ đủ P01–P06 và M01, hai shared layouts, header-only navigation responsive, cùng các trạng thái authentication và kiểm soát truy cập tại mục 10.1, 12 và 13.
+
+Bản demo cần chứng minh được luồng thực tế từ Landing Page → Authentication Modal → Google OAuth → Dashboard → scan → xác nhận → lưu → ôn tập → cập nhật lịch và tiến độ. Không sử dụng dữ liệu giả để thay thế chức năng cốt lõi; số liệu ghi CV chỉ được công bố sau khi đo thực tế.
 
 ## 8. Technology Stack
 
@@ -140,7 +160,7 @@ flowchart TD
     FE --> TTS[Browser Web Speech API]
 ```
 
-Next.js chỉ đảm nhận frontend, không chứa business logic backend. FastAPI là một Modular Monolith: các module có trách nhiệm riêng nhưng được triển khai cùng một application.
+Next.js App Router tổ chức sáu trang theo Public Layout và Application Layout tại mục 7; M01 là thành phần dùng chung trong Public Layout, không có route hoặc Authentication Layout riêng. Next.js chỉ đảm nhận frontend, không chứa business logic backend. FastAPI là một Modular Monolith: các module có trách nhiệm riêng nhưng được triển khai cùng một application.
 
 | Module      | Trách nhiệm                                 |
 | ----------- | ------------------------------------------- |
@@ -158,7 +178,11 @@ Backend chịu trách nhiệm authorization và truy cập database. Frontend kh
 
 ### 10.1. Authentication
 
-Người dùng đăng nhập qua Clerk → frontend lấy session token → gửi Bearer JWT tới FastAPI → backend xác minh chữ ký và claims → xác định user từ token → kiểm tra quyền sở hữu dữ liệu trước mỗi thao tác.
+Người dùng vào Landing Page → Sign In, Get Started hoặc Start Learning mở cùng Authentication Modal → chọn duy nhất “Continue with Google” → Clerk xử lý Google OAuth cho cả user mới và user quay lại → thành công chuyển đến Dashboard. Modal cho phép đóng trước khi bắt đầu authentication; hỗ trợ loading, cancellation, provider error và retry, ngăn gửi yêu cầu lặp. Dialog quản lý focus, hỗ trợ Escape và khôi phục focus về nút mở.
+
+MVP chỉ bật Google OAuth qua Clerk; không có đăng nhập email/password, đăng ký email riêng hoặc reset/recovery password. Giữ technical OAuth callback routes cần cho Clerk. User chưa đăng nhập truy cập protected route phải có lối vào authentication an toàn qua Landing Page và M01.
+
+Frontend lấy session token → gửi Bearer JWT tới FastAPI → backend xác minh chữ ký và claims → xác định user từ token → kiểm tra quyền sở hữu dữ liệu trước mỗi thao tác. Duy trì session, hỗ trợ sign out và quản lý hồ sơ cơ bản bằng Clerk account dropdown.
 
 ### 10.2. AI Vocabulary Extraction
 
@@ -197,6 +221,7 @@ Kết quả AI không được tự động lưu. Human-in-the-loop cho phép ng
 
 ## 12. Security & Privacy
 
+- Chỉ bật Google OAuth qua Clerk trong MVP; modal dùng chung không thay thế session management, protected routes hoặc backend authorization. Giữ technical callbacks cần thiết, sign out và profile cơ bản qua Clerk.
 - Xác minh JWT phía backend (chữ ký, issuer, expiry và audience/authorized party phù hợp cấu hình Clerk); không tin user ID do client tự cung cấp.
 - Kiểm tra quyền sở hữu trên mọi API đọc/ghi dữ liệu cá nhân; không dựa riêng vào protected routes phía frontend.
 - Giữ Gemini API key và database credentials ở backend environment variables; không commit secrets.
@@ -212,8 +237,10 @@ Kết quả AI không được tự động lưu. Human-in-the-loop cho phép ng
 | ---------------------------------- | ------------------------------------------------------------------------ |
 | Backend unit tests — Pytest        | Normalization, deduplication, schema validation, SM-2, due-date logic    |
 | Backend integration tests — Pytest | JWT/ownership, confirm/save, CRUD, review transaction, AI error handling |
-| Frontend tests — Vitest            | Candidate selection, flashcard rating, loading/error states              |
-| Manual smoke tests                 | Google login, scan ảnh, lưu từ, review, TTS và public deployment         |
+| Frontend tests — Vitest            | Authentication Modal, responsive navigation, candidate selection, flashcard rating, loading/error states              |
+| Manual smoke tests                 | Landing → Google OAuth → Dashboard, scan ảnh, lưu từ, review, TTS và public deployment         |
+
+Authentication acceptance phải kiểm tra Google OAuth lần đầu và user quay lại, đóng modal trước authentication, hủy OAuth, lỗi provider/retry, redirect thành công tới `/dashboard`, session persistence và sign out. Kiểm tra user chưa đăng nhập không truy cập được năm protected routes, backend từ chối JWT thiếu/sai/hết hạn và user không đọc/ghi dữ liệu của nhau. Kiểm tra Sign In/Get Started/Start Learning mở cùng M01; keyboard/focus/Escape, responsive header và mục tiêu WCAG 2.2 AA trên các trang thuộc version release. Đây là tiêu chí cần xác minh, chưa phải bằng chứng đã pass.
 
 Mock Gemini và các dịch vụ ngoài trong automated tests để tránh tiêu tốn quota. Kiểm tra riêng trường hợp hai user không thể truy cập dữ liệu của nhau, scan trùng, output lỗi và review lặp. Không yêu cầu số lượng test cố định; ưu tiên luồng nghiệp vụ và lỗi quan trọng.
 
