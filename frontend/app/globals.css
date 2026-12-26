@@ -2,7 +2,7 @@
 
 :root {
   /* Font */
-  --font-body: var(--font-inter), Arial, Helvetica, sans-serif;
+  --font-body: var(--font-inter, "Inter"), Arial, Helvetica, sans-serif;
 
   /* Brand */
   --primary: #0f766e;
@@ -61,6 +61,11 @@
 @theme inline {
   /* Font */
   --font-sans: var(--font-body);
+  --font-display: var(--font-body);
+  --font-headline: var(--font-body);
+  --font-title: var(--font-body);
+  --font-label: var(--font-body);
+  --font-caption: var(--font-body);
 
   /* Brand */
   --color-primary: var(--primary);
@@ -114,20 +119,101 @@
   --color-info-background: var(--info-background);
   --color-info-border: var(--info-border);
   --color-info-text: var(--info-text);
+
+  /* Semantic Color Aliases */
+  --color-on-primary: var(--primary-foreground);
+  --color-on-background: var(--text-primary);
+  --color-on-surface: var(--text-primary);
+  --color-on-success: var(--text-inverse);
+  --color-on-error: var(--text-inverse);
+  --color-on-warning: var(--text-primary);
+  --color-on-info: var(--text-inverse);
+}
+
+@theme {
+  /* Border Radius */
+  --radius-sm: 8px;
+  --radius-input: 12px;
+  --radius-card: 20px;
+  --radius-banner: 28px;
+
+  /* Typography — Display */
+  --text-display-lg: 3.25rem;
+  --text-display-lg--line-height: 3.625rem;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-lg--font-weight: 700;
+
+  --text-display-lg-mobile: 2rem;
+  --text-display-lg-mobile--line-height: 2.5rem;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 700;
+
+  /* Typography — Headline */
+  --text-headline-lg: 2rem;
+  --text-headline-lg--line-height: 2.5rem;
+  --text-headline-lg--letter-spacing: -0.015em;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-lg-mobile: 1.625rem;
+  --text-headline-lg-mobile--line-height: 2.125rem;
+  --text-headline-lg-mobile--letter-spacing: -0.01em;
+  --text-headline-lg-mobile--font-weight: 700;
+
+  --text-headline-md: 1.5rem;
+  --text-headline-md--line-height: 2rem;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-headline-md--font-weight: 600;
+
+  /* Typography — Title */
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.625rem;
+  --text-title-lg--font-weight: 600;
+
+  /* Typography — Body */
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 1rem;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-md--font-weight: 400;
+
+  /* Typography — Label */
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-md: 0.875rem;
+  --text-label-md--line-height: 1.25rem;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--font-weight: 500;
+
+  /* Typography — Caption */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 400;
 }
 
 /* Base Styles */
-html {
-  color-scheme: light;
-}
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    background-color: var(--background);
+    color: var(--text-primary);
+  }
 
-body {
-  min-height: 100vh;
-  background-color: var(--background);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  body {
+    min-height: 100vh;
+    background-color: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
 
 /* Text Selection */
@@ -140,4 +226,36 @@ body {
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* Splash Screen Animation */
+@keyframes splash-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  50% {
+    transform: translateX(60%);
+  }
+
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-splash-bar {
+  animation: splash-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Accessibility — Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-splash-bar {
+    animation: none;
+    transform: translateX(0);
+    width: 100%;
+  }
 }
