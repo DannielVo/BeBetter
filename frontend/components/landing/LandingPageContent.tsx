@@ -1,0 +1,293 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  ArrowRight,
+  BookmarkPlus,
+  BookOpen,
+  BookOpenText,
+  Layers,
+  Lightbulb,
+  RotateCcw,
+  ScanText,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
+import { useAppState } from "@/components/providers/AppStateProvider";
+
+const FEATURES = [
+  {
+    title: "AI Scanner",
+    description: "Discover useful vocabulary from English text and images.",
+    icon: ScanText,
+  },
+  {
+    title: "Vocabulary",
+    description: "Build and manage your personal vocabulary collection.",
+    icon: BookOpen,
+  },
+  {
+    title: "Smart Review",
+    description: "Remember words longer with spaced repetition.",
+    icon: Layers,
+  },
+  {
+    title: "Interactive Reader",
+    description: "Read, listen, and explore vocabulary in context.",
+    icon: BookOpenText,
+  },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    title: "Discover",
+    description: "Find English content in everyday life.",
+    icon: Search,
+  },
+  {
+    title: "Understand",
+    description: "Explore vocabulary and its meaning in context.",
+    icon: Lightbulb,
+  },
+  {
+    title: "Collect",
+    description: "Save useful words to your personal vocabulary.",
+    icon: BookmarkPlus,
+  },
+  {
+    title: "Review",
+    description: "Practice with spaced repetition.",
+    icon: RotateCcw,
+  },
+  {
+    title: "Retain",
+    description: "Strengthen long-term vocabulary retention.",
+    icon: ShieldCheck,
+  },
+];
+
+export function LandingPageContent() {
+  const router = useRouter();
+  const { user, openAuthModal } = useAppState();
+
+  const handleStartLearning = () => {
+    if (user) {
+      router.push("/dashboard");
+      return;
+    }
+
+    openAuthModal();
+  };
+  const prefersReduced = useReducedMotion();
+
+  const fadeUp = (delay = 0) =>
+    prefersReduced
+      ? {}
+      : {
+          initial: { opacity: 0, y: 14 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.2 },
+          transition: { duration: 0.45, ease: "easeOut" as const, delay },
+        };
+
+  return (
+    <main className="flex-1">
+      {/* Hero Section */}
+      <section
+        id="home"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 scroll-mt-24"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <motion.div
+            className="lg:col-span-6 flex flex-col gap-6"
+            {...(prefersReduced
+              ? {}
+              : {
+                  initial: { opacity: 0, y: 14 },
+                  animate: { opacity: 1, y: 0 },
+                  transition: { duration: 0.45, ease: "easeOut" },
+                })}
+          >
+            <h1 className="text-display-lg-mobile sm:text-display-lg text-text-primary text-balance">
+              Learn today. Remember tomorrow.
+            </h1>
+            <p className="text-body-lg text-text-secondary text-pretty max-w-xl">
+              Turn everyday English into lasting knowledge with AI-powered
+              vocabulary discovery, interactive reading, and smart review.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={handleStartLearning}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-8 py-3 rounded-full bg-primary text-on-primary text-label-lg hover:bg-primary-hover active:bg-primary-active whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+              >
+                <span>Start Learning</span>
+                <ArrowRight className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <a
+                href="#features"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-8 py-3 rounded-full bg-surface text-text-primary border border-border-strong text-label-lg hover:bg-background-hover whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span>Explore Features</span>
+              </a>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="lg:col-span-6 flex items-center justify-center"
+            {...(prefersReduced
+              ? {}
+              : {
+                  initial: { opacity: 0, y: 14 },
+                  animate: { opacity: 1, y: 0 },
+                  transition: { duration: 0.5, ease: "easeOut", delay: 0.08 },
+                })}
+          >
+            <div className="w-full max-w-[540px] rounded-banner border border-border bg-surface p-3 shadow-sm">
+              <Image
+                src="/images/landing-hero.jpg"
+                alt="Illustration of an open book with highlighted words, a magnifying glass, and vocabulary flashcards"
+                width={1080}
+                height={810}
+                preload
+                sizes="(max-width: 640px) 100vw, 540px"
+                className="w-full h-auto rounded-card object-cover"
+              />
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section
+        id="features"
+        aria-labelledby="features-heading"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-8 scroll-mt-24"
+      >
+        <motion.div
+          className="flex flex-col items-center text-center gap-2"
+          {...fadeUp(0)}
+        >
+          <h2
+            id="features-heading"
+            className="text-headline-lg-mobile sm:text-headline-lg text-text-primary text-balance"
+          >
+            Everything you need to learn better.
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+          {FEATURES.map((feature, index) => {
+            const Icon = feature.icon;
+            return (
+              <motion.article
+                key={feature.title}
+                className="bg-surface border border-border rounded-card p-6 shadow-sm flex flex-col gap-3 h-full"
+                {...fadeUp(index * 0.05)}
+              >
+                <div className="w-12 h-12 rounded-input bg-primary-light text-primary flex items-center justify-center shrink-0">
+                  <Icon className="w-6 h-6" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-title-lg text-text-primary">
+                    {feature.title}
+                  </h3>
+                  <p className="text-body-md text-text-secondary text-pretty">
+                    {feature.description}
+                  </p>
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section
+        id="how-it-works"
+        aria-labelledby="how-it-works-heading"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-8 scroll-mt-24"
+      >
+        <motion.div
+          className="flex flex-col items-center text-center gap-2"
+          {...fadeUp(0)}
+        >
+          <h2
+            id="how-it-works-heading"
+            className="text-headline-lg-mobile sm:text-headline-lg text-text-primary text-balance"
+          >
+            From discovery to lasting knowledge.
+          </h2>
+        </motion.div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-stretch">
+          {WORKFLOW_STEPS.map((step, index) => {
+            const Icon = step.icon;
+            return (
+              <motion.article
+                key={step.title}
+                className="bg-surface border border-border rounded-card p-6 shadow-sm flex flex-col items-center text-center gap-3 h-full"
+                {...fadeUp(index * 0.05)}
+              >
+                <div className="w-12 h-12 rounded-full bg-primary-light text-primary flex items-center justify-center shrink-0">
+                  <Icon className="w-6 h-6" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-title-lg text-text-primary">
+                    {step.title}
+                  </h3>
+                  <p className="text-body-md text-text-secondary text-pretty">
+                    {step.description}
+                  </p>
+                </div>
+              </motion.article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Final CTA Banner */}
+      <section
+        aria-label="Get started"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16"
+      >
+        <motion.article
+          className="bg-primary-light border border-border rounded-banner p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8"
+          {...fadeUp(0)}
+        >
+          <div className="flex flex-col gap-4 max-w-xl">
+            <h2 className="text-headline-lg-mobile sm:text-headline-lg text-text-primary text-balance">
+              Your next word is waiting.
+            </h2>
+            <p className="text-body-md text-text-secondary text-pretty">
+              Start building your English vocabulary, one word at a time.
+            </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={handleStartLearning}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-8 py-3 rounded-full bg-primary text-on-primary text-label-lg hover:bg-primary-hover active:bg-primary-active whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+              >
+                <span>Get Started</span>
+                <ArrowRight className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="w-full md:w-[280px] shrink-0 flex items-center justify-center">
+            <Image
+              src="/images/welcome-illustration.jpg"
+              alt="Illustration of an open book and flashcards"
+              width={560}
+              height={420}
+              sizes="(max-width: 320px) 100vw, 260px"
+              className="w-full max-w-[260px] h-auto rounded-card object-cover"
+            />
+          </div>
+        </motion.article>
+      </section>
+    </main>
+  );
+}
