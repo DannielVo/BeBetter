@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
+import { AppStateProvider } from "@/components/providers/AppStateProvider";
+import { SplashScreen } from "@/components/ui/SplashScreen";
+import { AuthModal } from "@/components/auth/AuthModal";
+
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
@@ -36,7 +40,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans bg-background text-text-primary min-h-screen flex flex-col">
-        {children}
+        <AppStateProvider>
+          <SplashScreen />
+          {children}
+          <AuthModal />
+        </AppStateProvider>
       </body>
     </html>
   );
