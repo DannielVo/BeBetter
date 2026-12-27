@@ -1,9 +1,13 @@
-import Image from "next/image";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+import { PublicFooter } from "@/components/layout/PublicFooter";
+import { LandingPageContent } from "@/components/landing/LandingPageContent";
 
-export default function Home() {
+export default function LandingPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-san">
-      BeBetter
+    <div className="min-h-screen flex flex-col bg-background">
+      <PublicHeader />
+      <LandingPageContent />
+      <PublicFooter />
     </div>
   );
 }
