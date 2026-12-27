@@ -95,6 +95,53 @@ export function ReviewView() {
     };
   }, [currentCard?.id, mode]);
 
+  // Flashcard keyboard shortcuts
+  useEffect(() => {
+    if (mode !== "session" || !currentCard || endModalOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const isFlipKey = event.key === "Enter" || event.code === "Space";
+
+      if (
+        !isFlipKey ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+
+      const target = event.target;
+
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest(
+            'button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="dialog"], [role="alertdialog"]',
+          ))
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (event.repeat) return;
+
+      setRevealed((previous) => !previous);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mode, currentCard, endModalOpen]);
+
   const handlePronounce = (word: string) => {
     const ok = speakWord(word, 1.0);
     if (!ok) {
@@ -193,64 +240,161 @@ export function ReviewView() {
           aria-label={revealed ? "Flashcard answer" : "Flashcard"}
           className="flex flex-col gap-6"
         >
-          <article className="bg-surface border border-border rounded-card p-4 sm:p-8 lg:p-12 shadow-sm flex flex-col items-center text-center gap-6 min-h-[320px] sm:min-h-[380px] justify-center min-w-0">
-            <div className="flex flex-col items-center gap-4 w-full min-w-0">
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-background-muted text-text-secondary text-label-md">
-                {formatPosLabel(currentCard.partOfSpeech)}
-              </span>
-              <h1
-                aria-live="polite"
-                className="text-display-lg-mobile sm:text-display-lg text-text-primary max-w-full wrap-break-word"
+          {/* Flashcard Flip Container */}
+          <div
+            key={currentCard.id}
+            className="w-full min-w-0 [perspective:1200px]"
+          >
+            <div
+              className={`relative grid w-full min-w-0
+      [transform-style:preserve-3d]
+      transition-transform duration-500 ease-in-out
+      motion-reduce:transition-none
+      ${
+        revealed ? "[transform:rotateY(180deg)]" : "[transform:rotateY(0deg)]"
+      }`}
+            >
+              {/* Front Face */}
+              <article
+                aria-hidden={revealed}
+                inert={revealed}
+                onClick={() => setRevealed(true)}
+                className="col-start-1 row-start-1
+        [backface-visibility:hidden]
+        bg-surface border border-border rounded-card
+        p-4 sm:p-8 lg:p-12 shadow-sm
+        flex flex-col items-center justify-center
+        text-center gap-6
+        min-h-[320px] sm:min-h-[380px]
+        min-w-0 cursor-pointer"
               >
-                {currentCard.word}
-              </h1>
-              <button
-                type="button"
-                onClick={() => handlePronounce(currentCard.word)}
-                aria-label={`Pronounce ${currentCard.word}`}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2 rounded-full bg-primary-light text-primary hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
-              >
-                <Volume2 className="w-5 h-5" aria-hidden="true" />
-                <span className="text-label-md">Listen</span>
-              </button>
-            </div>
+                <div className="flex flex-col items-center gap-4 w-full min-w-0">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-background-muted text-text-secondary text-label-md">
+                    {formatPosLabel(currentCard.partOfSpeech)}
+                  </span>
 
-            {!revealed ? (
-              <>
-                <p className="text-body-md text-text-secondary text-pretty max-w-md pt-2">
-                  Try to recall the meaning before revealing the answer.
-                </p>
-                <div className="pt-1">
+                  <h1 className="text-display-lg-mobile sm:text-display-lg text-text-primary max-w-full wrap-break-word">
+                    {currentCard.word}
+                  </h1>
+
                   <button
                     type="button"
-                    onClick={() => setRevealed(true)}
-                    className="inline-flex items-center justify-center min-h-[44px] px-10 py-3 rounded-full bg-primary text-on-primary text-label-lg hover:bg-primary-hover active:bg-primary-active transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handlePronounce(currentCard.word);
+                    }}
+                    aria-label={`Pronounce ${currentCard.word}`}
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2 rounded-full bg-primary-light text-primary hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
                   >
-                    Reveal Answer
+                    <Volume2 className="w-5 h-5" aria-hidden="true" />
+
+                    <span className="text-label-md">Listen</span>
                   </button>
                 </div>
-              </>
-            ) : (
-              <>
-                <hr className="w-full border-border" />
-                <div className="flex flex-col items-center gap-4 w-full max-w-xl">
-                  <p
-                    aria-live="polite"
-                    className="text-headline-md text-primary text-balance max-w-full wrap-break-word"
+
+                <p className="text-body-md text-text-secondary text-pretty max-w-md">
+                  Try to recall the meaning before revealing the answer.
+                </p>
+              </article>
+
+              {/* Back Face */}
+              <article
+                aria-hidden={!revealed}
+                inert={!revealed}
+                onClick={() => setRevealed(false)}
+                className="col-start-1 row-start-1
+        [backface-visibility:hidden]
+        [transform:rotateY(180deg)]
+        bg-surface border border-border rounded-card
+        p-4 sm:p-8 lg:p-12 shadow-sm
+        flex flex-col items-center justify-center
+        text-center gap-6
+        min-h-[320px] sm:min-h-[380px]
+        min-w-0 cursor-pointer"
+              >
+                <div className="flex flex-col items-center gap-3 w-full min-w-0">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-background-muted text-text-secondary text-label-md">
+                    {formatPosLabel(currentCard.partOfSpeech)}
+                  </span>
+
+                  <p className="text-title-lg text-text-secondary max-w-full wrap-break-word">
+                    {currentCard.word}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handlePronounce(currentCard.word);
+                    }}
+                    aria-label={`Pronounce ${currentCard.word}`}
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2 rounded-full bg-primary-light text-primary hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
                   >
+                    <Volume2 className="w-5 h-5" aria-hidden="true" />
+
+                    <span className="text-label-md">Listen</span>
+                  </button>
+                </div>
+
+                <hr className="w-full border-border" />
+
+                <div className="flex flex-col items-center gap-4 w-full max-w-xl">
+                  <p className="text-headline-md text-primary text-balance max-w-full wrap-break-word">
                     {currentCard.vietnameseMeaning}
                   </p>
+
                   {currentCard.contextSentence.trim() && (
                     <div className="w-full bg-background border border-border rounded-input p-4">
                       <p className="text-body-md text-text-primary text-pretty wrap-break-word">
-                        "{currentCard.contextSentence}"
+                        &ldquo;{currentCard.contextSentence}&rdquo;
                       </p>
                     </div>
                   )}
                 </div>
-              </>
-            )}
-          </article>
+              </article>
+            </div>
+          </div>
+
+          {/* Flashcard Controls */}
+          <div className="flex flex-col items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setRevealed((previous) => !previous)}
+              aria-keyshortcuts="Enter Space"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-10 py-3 rounded-full bg-primary text-on-primary text-label-lg hover:bg-primary-hover active:bg-primary-active transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+            >
+              <RotateCcw className="w-5 h-5" aria-hidden="true" />
+
+              {revealed ? "Show Word" : "Reveal Answer"}
+            </button>
+
+            <p className="hidden sm:flex flex-wrap items-center justify-center gap-1.5 text-label-sm text-text-muted">
+              <span>Press</span>
+
+              <kbd className="px-2 py-1 rounded-sm border border-border bg-surface text-text-secondary font-sans">
+                Enter
+              </kbd>
+
+              <span>or</span>
+
+              <kbd className="px-2 py-1 rounded-sm border border-border bg-surface text-text-secondary font-sans">
+                Space
+              </kbd>
+
+              <span>to flip the card</span>
+            </p>
+
+            <p className="sm:hidden text-label-sm text-text-muted">
+              Tap the card to flip
+            </p>
+          </div>
+
+          {/* Screen Reader Announcement */}
+          <p className="sr-only" aria-live="polite">
+            {revealed
+              ? `Answer: ${currentCard.vietnameseMeaning}`
+              : `Flashcard ${currentIndex + 1}: ${currentCard.word}`}
+          </p>
 
           {revealed && (
             <div className="flex flex-col gap-3">
