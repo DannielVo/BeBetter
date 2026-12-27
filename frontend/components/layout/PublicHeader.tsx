@@ -6,11 +6,23 @@ import { Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
+const NAV_ITEMS = [
+  { id: "home", label: "Home" },
+  { id: "features", label: "Features" },
+  { id: "how-it-works", label: "How It Works" },
+] as const;
+
+type SectionId = (typeof NAV_ITEMS)[number]["id"];
+
+const HEADER_HEIGHT = 72;
+
 export function PublicHeader() {
   const router = useRouter();
   const { user, openAuthModal } = useAppState();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [activeSection, setActiveSection] = useState<SectionId>("home");
 
   const handleGetStarted = () => {
     setMobileMenuOpen(false);
@@ -37,7 +49,52 @@ export function PublicHeader() {
     };
   }, []);
 
-  // Giữ phần return và JSX bên dưới.
+  useEffect(() => {
+    let frameId: number | null = null;
+
+    const updateActiveSection = () => {
+      const activationPoint =
+        HEADER_HEIGHT + (window.innerHeight - HEADER_HEIGHT) / 2;
+
+      let currentSection: SectionId = "home";
+
+      for (const item of NAV_ITEMS) {
+        const section = document.getElementById(item.id);
+
+        if (section && section.getBoundingClientRect().top <= activationPoint) {
+          currentSection = item.id;
+        }
+      }
+
+      setActiveSection(currentSection);
+    };
+
+    const handleScroll = () => {
+      if (frameId !== null) return;
+
+      frameId = window.requestAnimationFrame(() => {
+        updateActiveSection();
+        frameId = null;
+      });
+    };
+
+    updateActiveSection();
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    window.addEventListener("resize", handleScroll);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+    };
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-surface border-b border-border">
@@ -52,27 +109,34 @@ export function PublicHeader() {
 
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-8 h-full"
+          className="hidden lg:flex items-center gap-7"
         >
-          <a
-            href="#home"
-            aria-current="page"
-            className="inline-flex items-center h-full border-b-2 border-primary text-label-lg text-primary whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            Home
-          </a>
-          <a
-            href="#features"
-            className="inline-flex items-center h-full border-b-2 border-transparent text-label-md text-text-secondary hover:text-text-primary whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            Features
-          </a>
-          <a
-            href="#how-it-works"
-            className="inline-flex items-center h-full border-b-2 border-transparent text-label-md text-text-secondary hover:text-text-primary whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            How It Works
-          </a>
+          {NAV_ITEMS.map((item) => {
+            const active = activeSection === item.id;
+
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                aria-current={active ? "location" : undefined}
+                className={`relative inline-flex items-center min-h-[44px]
+          text-base font-medium whitespace-nowrap shrink-0
+          transition-colors duration-150
+          focus-visible:outline-none focus-visible:ring-2
+          focus-visible:ring-primary rounded-sm
+          after:absolute after:bottom-1 after:left-0
+          after:w-full after:h-[3px] after:rounded-full
+          after:bg-primary after:transition-transform
+          after:duration-200 motion-reduce:after:transition-none ${
+            active
+              ? "text-primary after:scale-x-100"
+              : "text-text-secondary hover:text-primary after:scale-x-0"
+          }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="hidden lg:flex items-center gap-2 shrink-0">
@@ -102,7 +166,7 @@ export function PublicHeader() {
           aria-label={
             mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
           }
-          className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-full border border-border text-text-primary hover:bg-background-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer shrink-0"
+          className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-full border border-border text-text-primary hover:bg-background-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer shrink-0"
         >
           {mobileMenuOpen ? (
             <X className="w-5 h-5" aria-hidden="true" />
@@ -115,29 +179,28 @@ export function PublicHeader() {
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-border bg-surface px-4 py-4 flex flex-col gap-2"
+          className="lg:hidden border-t border-border bg-surface px-4 py-4 flex flex-col gap-2"
         >
-          <a
-            href="#home"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center min-h-[44px] px-4 rounded-input bg-primary-light text-primary text-label-lg"
-          >
-            Home
-          </a>
-          <a
-            href="#features"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center min-h-[44px] px-4 rounded-input text-text-secondary hover:bg-background-hover hover:text-text-primary text-label-md"
-          >
-            Features
-          </a>
-          <a
-            href="#how-it-works"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center min-h-[44px] px-4 rounded-input text-text-secondary hover:bg-background-hover hover:text-text-primary text-label-md"
-          >
-            How It Works
-          </a>
+          {NAV_ITEMS.map((item) => {
+            const active = activeSection === item.id;
+
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={active ? "location" : undefined}
+                className={`flex items-center min-h-[44px] px-4
+          rounded-input text-base font-medium transition-colors ${
+            active
+              ? "bg-primary-light text-primary"
+              : "text-text-secondary hover:bg-background-hover hover:text-text-primary"
+          }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
           <div className="pt-2 mt-1 border-t border-border flex flex-col gap-2">
             {!user && (
               <button

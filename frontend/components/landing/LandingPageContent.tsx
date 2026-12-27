@@ -97,7 +97,7 @@ export function LandingPageContent() {
       {/* Hero Section */}
       <section
         id="home"
-        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 scroll-mt-24"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center scroll-mt-[72px]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <motion.div
@@ -164,7 +164,7 @@ export function LandingPageContent() {
       <section
         id="features"
         aria-labelledby="features-heading"
-        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-8 scroll-mt-24"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center gap-8 scroll-mt-[72px]"
       >
         <motion.div
           className="flex flex-col items-center text-center gap-2"
@@ -208,7 +208,7 @@ export function LandingPageContent() {
       <section
         id="how-it-works"
         aria-labelledby="how-it-works-heading"
-        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 flex flex-col gap-8 scroll-mt-24"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center gap-8 scroll-mt-[72px]"
       >
         <motion.div
           className="flex flex-col items-center text-center gap-2"
@@ -250,8 +250,9 @@ export function LandingPageContent() {
 
       {/* Final CTA Banner */}
       <section
+        id="get-started"
         aria-label="Get started"
-        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center scroll-mt-[72px]"
       >
         <motion.article
           className="bg-primary-light border border-border rounded-banner p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8"

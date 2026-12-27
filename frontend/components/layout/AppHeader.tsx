@@ -71,21 +71,30 @@ export function AppHeader() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 lg:gap-8 h-full"
+            className="hidden lg:flex items-center gap-5 xl:gap-7"
           >
             {NAV_ITEMS.map((item) => {
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex items-center h-full border-b-2 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                    active
-                      ? "border-primary text-label-lg text-primary"
-                      : "border-transparent text-label-md text-text-secondary hover:text-text-primary"
-                  }`}
+                  className={`relative inline-flex items-center min-h-[44px]
+          text-base font-medium whitespace-nowrap shrink-0
+          transition-colors duration-150
+          focus-visible:outline-none focus-visible:ring-2
+          focus-visible:ring-primary rounded-sm
+          after:absolute after:bottom-1 after:left-0
+          after:w-full after:h-[3px] after:rounded-full
+          after:bg-primary after:transition-transform
+          after:duration-200 motion-reduce:after:transition-none ${
+            active
+              ? "text-primary after:scale-x-100"
+              : "text-text-secondary hover:text-primary after:scale-x-0 hover:after:scale-x-100"
+          }`}
                 >
                   {item.label}
                 </Link>
