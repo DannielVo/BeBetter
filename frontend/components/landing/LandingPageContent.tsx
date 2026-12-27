@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   BookOpenText,
+  Check,
   RotateCcw,
   Sparkles,
 } from "lucide-react";
@@ -352,43 +353,61 @@ export function LandingPageContent() {
       {/* Final CTA Banner */}
       <section
         id="get-started"
-        aria-label="Get started"
-        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center scroll-mt-[72px]"
+        aria-labelledby="get-started-heading"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 scroll-mt-[72px]"
       >
-        <motion.article
-          className="bg-primary-light border border-border rounded-banner p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8"
-          {...fadeUp(0)}
-        >
-          <div className="flex flex-col gap-4 max-w-xl">
-            <h2 className="text-headline-lg-mobile sm:text-headline-lg text-text-primary text-balance">
+        <article className="bg-primary rounded-banner p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-2 items-center gap-8 lg:gap-10">
+          <motion.div
+            className="min-w-0 flex flex-col items-start gap-4"
+            {...fadeUp(0)}
+          >
+            <p className="text-label-lg text-primary-foreground tracking-wide">
+              START YOUR JOURNEY
+            </p>
+            <h2
+              id="get-started-heading"
+              className="text-headline-lg-mobile sm:text-headline-lg text-primary-foreground text-balance"
+            >
               Your next word is waiting.
             </h2>
-            <p className="text-body-md text-text-secondary text-pretty">
+            <p className="text-body-md text-primary-foreground text-pretty">
               Start building your English vocabulary, one word at a time.
             </p>
-            <div className="pt-1">
+            <ul className="flex flex-col sm:flex-row sm:flex-wrap gap-x-4 gap-y-2 text-label-md text-primary-foreground">
+              {[
+                "Learn in context",
+                "Build your vocabulary",
+                "Review smarter",
+              ].map((benefit) => (
+                <li key={benefit} className="flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{benefit}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="w-full sm:w-auto pt-2">
               <button
                 type="button"
                 onClick={handleStartLearning}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-8 py-3 rounded-full bg-primary text-on-primary text-label-lg hover:bg-primary-hover active:bg-primary-active whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 min-h-[44px] px-8 py-3 rounded-full bg-primary-foreground text-primary text-label-lg hover:bg-primary-light active:bg-background-hover transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary cursor-pointer"
               >
                 <span>Get Started</span>
                 <ArrowRight className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="w-full md:w-[280px] shrink-0 flex items-center justify-center">
+          <motion.div className="min-w-0 w-full" {...fadeUp(0)}>
             <Image
-              src="/images/welcome-illustration.jpg"
-              alt="Illustration of an open book and flashcards"
-              width={560}
-              height={420}
-              sizes="(max-width: 320px) 100vw, 260px"
-              className="w-full max-w-[260px] h-auto rounded-card object-cover"
+              src="/landing/get-started.webp"
+              alt="English learner wearing headphones and reading on a stack of books, surrounded by vocabulary cards"
+              width={2688}
+              height={1512}
+              sizes="(min-width: 1280px) 540px, (min-width: 1024px) calc(50vw - 100px), (min-width: 640px) calc(100vw - 128px), calc(100vw - 80px)"
+              className="w-full h-auto rounded-card"
             />
-          </div>
-        </motion.article>
+          </motion.div>
+        </article>
       </section>
     </main>
   );
