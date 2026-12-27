@@ -1,10 +1,11 @@
 import type { ScanAnalysisResult } from "@/types";
 import { SAMPLE_SCAN_RESULT } from "@/services/mockData";
 
-const MAX_TEXT_LENGTH = 5000;
-const MAX_IMAGE_SIZE = 7 * 1024 * 1024;
+export const MAX_TEXT_LENGTH = 5000;
 
-const ALLOWED_IMAGE_TYPES = new Set([
+export const MAX_IMAGE_SIZE = 7 * 1024 * 1024;
+
+export const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
