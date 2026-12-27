@@ -5,12 +5,8 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
-  BookmarkPlus,
   BookOpenText,
-  Lightbulb,
   RotateCcw,
-  Search,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { useAppState } from "@/components/providers/AppStateProvider";
@@ -71,27 +67,22 @@ const WORKFLOW_STEPS = [
   {
     title: "Discover",
     description: "Find English content in everyday life.",
-    icon: Search,
   },
   {
     title: "Understand",
     description: "Explore vocabulary and its meaning in context.",
-    icon: Lightbulb,
   },
   {
     title: "Collect",
     description: "Save useful words to your personal vocabulary.",
-    icon: BookmarkPlus,
   },
   {
     title: "Review",
     description: "Practice with spaced repetition.",
-    icon: RotateCcw,
   },
   {
     title: "Retain",
     description: "Strengthen long-term vocabulary retention.",
-    icon: ShieldCheck,
   },
 ];
 
@@ -276,41 +267,86 @@ export function LandingPageContent() {
         className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center gap-8 scroll-mt-[72px]"
       >
         <motion.div
-          className="flex flex-col items-center text-center gap-2"
+          className="flex flex-col items-center text-center gap-3"
           {...fadeUp(0)}
         >
+          <p className="text-label-lg text-primary tracking-wide">
+            YOUR LEARNING JOURNEY
+          </p>
           <h2
             id="how-it-works-heading"
             className="text-headline-lg-mobile sm:text-headline-lg text-text-primary text-balance"
           >
             From discovery to lasting knowledge.
           </h2>
+          <p className="max-w-xl text-body-lg text-text-secondary text-pretty">
+            Five simple steps. One continuous learning cycle.
+          </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-stretch">
-          {WORKFLOW_STEPS.map((step, index) => {
-            const Icon = step.icon;
-            return (
-              <motion.article
-                key={step.title}
-                className="bg-surface border border-border rounded-card p-6 shadow-sm flex flex-col items-center text-center gap-3 h-full"
-                {...fadeUp(index * 0.05)}
+        <motion.div {...fadeUp(0)}>
+          <Image
+            src="/landing/learning-journey.webp"
+            alt="Five scenes of an English learner discovering vocabulary, understanding meaning, collecting words, reviewing flashcards, and growing knowledge"
+            width={3456}
+            height={1152}
+            sizes="(min-width: 1280px) 1216px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+            className="w-full h-auto rounded-banner"
+          />
+        </motion.div>
+
+        <ol
+          role="list"
+          aria-label="Learning journey steps"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6"
+        >
+          {WORKFLOW_STEPS.map((step, index) => (
+            <motion.li
+              key={step.title}
+              className="relative min-w-0 grid grid-cols-[3rem_minmax(0,1fr)] gap-4 lg:grid-cols-1 lg:justify-items-center lg:content-start lg:text-center"
+              {...fadeUp(index * 0.05)}
+            >
+              {index < WORKFLOW_STEPS.length - 1 && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-6 top-12 -bottom-6 border-l border-border sm:hidden"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-[calc(50%+1.5rem)] top-6 hidden w-[calc(100%-1.5rem)] border-t border-border lg:block"
+                  />
+                </>
+              )}
+              <span
+                aria-hidden="true"
+                className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-primary-light text-title-lg text-primary"
               >
-                <div className="w-12 h-12 rounded-full bg-primary-light text-primary flex items-center justify-center shrink-0">
-                  <Icon className="w-6 h-6" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-title-lg text-text-primary">
-                    {step.title}
-                  </h3>
-                  <p className="text-body-md text-text-secondary text-pretty">
-                    {step.description}
-                  </p>
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div className="flex flex-col gap-2">
+                <h3 className="text-title-lg text-text-primary">
+                  {step.title}
+                </h3>
+                <p className="text-body-md text-text-secondary text-pretty">
+                  {step.description}
+                </p>
+              </div>
+            </motion.li>
+          ))}
+        </ol>
+
+        <motion.div
+          className="rounded-card bg-primary-light px-6 py-5 text-center sm:px-8"
+          {...fadeUp(0)}
+        >
+          <h3 className="text-title-lg text-text-primary">
+            Small steps. Lasting progress.
+          </h3>
+          <p className="mt-2 text-body-md text-text-secondary text-pretty">
+            Discover new words every day and turn them into long-term knowledge.
+          </p>
+        </motion.div>
       </section>
 
       {/* Final CTA Banner */}
