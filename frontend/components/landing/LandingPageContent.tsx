@@ -14,8 +14,27 @@ import {
   ScanText,
   Search,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { useAppState } from "@/components/providers/AppStateProvider";
+
+const HERO_CAPABILITIES = [
+  {
+    title: "AI-Powered",
+    description: "Vocabulary Discovery",
+    icon: Sparkles,
+  },
+  {
+    title: "Smart Review",
+    description: "Spaced Repetition",
+    icon: RotateCcw,
+  },
+  {
+    title: "Learn in Context",
+    description: "Interactive Reading",
+    icon: BookOpenText,
+  },
+];
 
 const FEATURES = [
   {
@@ -97,11 +116,12 @@ export function LandingPageContent() {
       {/* Hero Section */}
       <section
         id="home"
+        aria-labelledby="hero-heading"
         className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center scroll-mt-[72px]"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 gap-10 lg:gap-8 xl:gap-12 items-center">
           <motion.div
-            className="lg:col-span-6 flex flex-col gap-6"
+            className="min-w-0 xl:col-span-5 flex flex-col items-start gap-6"
             {...(prefersReduced
               ? {}
               : {
@@ -110,8 +130,12 @@ export function LandingPageContent() {
                   transition: { duration: 0.45, ease: "easeOut" },
                 })}
           >
-            <h1 className="text-display-lg-mobile sm:text-display-lg text-text-primary text-balance">
-              Learn today. Remember tomorrow.
+            <h1
+              id="hero-heading"
+              className="text-display-lg-mobile sm:text-display-lg text-text-primary text-balance"
+            >
+              Learn today.{" "}
+              <span className="text-primary">Remember tomorrow.</span>
             </h1>
             <p className="text-body-lg text-text-secondary text-pretty max-w-xl">
               Turn everyday English into lasting knowledge with AI-powered
@@ -133,10 +157,37 @@ export function LandingPageContent() {
                 <span>Explore Features</span>
               </a>
             </div>
+            <ul
+              aria-label="Learning capabilities"
+              className="grid w-full grid-cols-1 sm:grid-cols-3 gap-4 border-t border-border pt-6"
+            >
+              {HERO_CAPABILITIES.map((capability) => {
+                const Icon = capability.icon;
+                return (
+                  <li
+                    key={capability.title}
+                    className="min-w-0 flex items-start gap-2 sm:flex-col sm:border-l sm:border-border sm:pl-3 sm:first:border-l-0 sm:first:pl-0"
+                  >
+                    <Icon
+                      className="w-4 h-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <div className="flex flex-col gap-1">
+                      <span className="text-label-lg text-text-primary">
+                        {capability.title}
+                      </span>
+                      <span className="text-caption text-text-secondary">
+                        {capability.description}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </motion.div>
 
           <motion.div
-            className="lg:col-span-6 flex items-center justify-center"
+            className="min-w-0 xl:col-span-7 flex items-center justify-center"
             {...(prefersReduced
               ? {}
               : {
@@ -145,17 +196,15 @@ export function LandingPageContent() {
                   transition: { duration: 0.5, ease: "easeOut", delay: 0.08 },
                 })}
           >
-            <div className="w-full max-w-[540px] rounded-banner border border-border bg-surface p-3 shadow-sm">
-              <Image
-                src="/images/landing-hero.jpg"
-                alt="Illustration of an open book with highlighted words, a magnifying glass, and vocabulary flashcards"
-                width={1080}
-                height={810}
-                preload
-                sizes="(max-width: 640px) 100vw, 540px"
-                className="w-full h-auto rounded-card object-cover"
-              />
-            </div>
+            <Image
+              src="/landing/hero.webp"
+              alt="English learner wearing headphones, with a laptop, an open book, and vocabulary cards"
+              width={2304}
+              height={1728}
+              preload
+              sizes="(min-width: 1280px) 681px, (min-width: 1024px) calc(50vw - 48px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+              className="w-full h-auto rounded-banner"
+            />
           </motion.div>
         </div>
       </section>
