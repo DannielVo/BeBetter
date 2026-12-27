@@ -6,12 +6,9 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   BookmarkPlus,
-  BookOpen,
   BookOpenText,
-  Layers,
   Lightbulb,
   RotateCcw,
-  ScanText,
   Search,
   ShieldCheck,
   Sparkles,
@@ -40,22 +37,33 @@ const FEATURES = [
   {
     title: "AI Scanner",
     description: "Discover useful vocabulary from English text and images.",
-    icon: ScanText,
+    label: "Text & Image Recognition",
+    image: "/landing/ai-scanner.webp",
+    imageAlt:
+      "Learner scanning an open book with a phone to discover vocabulary",
   },
   {
     title: "Vocabulary",
     description: "Build and manage your personal vocabulary collection.",
-    icon: BookOpen,
+    label: "Personal Word Library",
+    image: "/landing/vocabulary.webp",
+    imageAlt:
+      "Learner organizing vocabulary flashcards into a personal word library",
   },
   {
     title: "Smart Review",
     description: "Remember words longer with spaced repetition.",
-    icon: Layers,
+    label: "Spaced Repetition",
+    image: "/landing/smart-review.webp",
+    imageAlt: "Learner reviewing flashcards beside a calendar and clock",
   },
   {
     title: "Interactive Reader",
     description: "Read, listen, and explore vocabulary in context.",
-    icon: BookOpenText,
+    label: "Contextual Learning",
+    image: "/landing/interactive-reader.webp",
+    imageAlt:
+      "Learner reading on a tablet with headphones and a contextual vocabulary definition",
   },
 ];
 
@@ -216,7 +224,7 @@ export function LandingPageContent() {
         className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 min-h-[calc(100dvh-72px)] flex flex-col justify-center gap-8 scroll-mt-[72px]"
       >
         <motion.div
-          className="flex flex-col items-center text-center gap-2"
+          className="flex flex-col items-center text-center gap-3"
           {...fadeUp(0)}
         >
           <h2
@@ -225,31 +233,39 @@ export function LandingPageContent() {
           >
             Everything you need to learn better.
           </h2>
+          <p className="max-w-xl text-body-lg text-text-secondary text-pretty">
+            Discover, collect, practice, and remember - all in one place.
+          </p>
         </motion.div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-          {FEATURES.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <motion.article
-                key={feature.title}
-                className="bg-surface border border-border rounded-card p-6 shadow-sm flex flex-col gap-3 h-full"
-                {...fadeUp(index * 0.05)}
-              >
-                <div className="w-12 h-12 rounded-input bg-primary-light text-primary flex items-center justify-center shrink-0">
-                  <Icon className="w-6 h-6" aria-hidden="true" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-title-lg text-text-primary">
-                    {feature.title}
-                  </h3>
-                  <p className="text-body-md text-text-secondary text-pretty">
-                    {feature.description}
-                  </p>
-                </div>
-              </motion.article>
-            );
-          })}
+          {FEATURES.map((feature, index) => (
+            <motion.article
+              key={feature.title}
+              className="min-w-0 bg-surface border border-border rounded-card overflow-hidden shadow-sm flex flex-col h-full hover:border-primary motion-safe:hover:-translate-y-1 transition-[translate,border-color] duration-200 motion-reduce:transition-none"
+              {...fadeUp(index * 0.05)}
+            >
+              <Image
+                src={feature.image}
+                alt={feature.imageAlt}
+                width={2304}
+                height={1728}
+                sizes="(min-width: 1280px) 284px, (min-width: 1024px) calc(25vw - 36px), (min-width: 640px) calc(50vw - 38px), calc(100vw - 34px)"
+                className="w-full h-auto aspect-[4/3] rounded-t-card shrink-0"
+              />
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                <h3 className="text-title-lg text-text-primary">
+                  {feature.title}
+                </h3>
+                <p className="text-body-md text-text-secondary text-pretty">
+                  {feature.description}
+                </p>
+                <p className="mt-auto border-t border-border pt-4 text-label-sm text-primary">
+                  {feature.label}
+                </p>
+              </div>
+            </motion.article>
+          ))}
         </div>
       </section>
 
