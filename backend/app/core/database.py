@@ -3,15 +3,12 @@ import logging
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.base import Base as Base
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
-
-
-class Base(DeclarativeBase):
-    """Shared declarative base for SQLAlchemy ORM models."""
 
 
 def create_db_engine(database_url: str) -> Engine:

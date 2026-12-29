@@ -1,0 +1,1 @@
+"""Validated scan-session persistence."""
