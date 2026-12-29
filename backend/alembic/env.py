@@ -85,27 +85,23 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    """Reuse the Settings-backed Engine only for separately authorized execution."""
-    try:
-        # This lazy import validates centralized Settings and creates the Engine.
-        # No URL is copied into ConfigParser, command arguments, or log messages.
-        from app.core.database import engine
+    """Use only the connection authorized by the controlled migration wrapper."""
+    from app.core.database_safety import (
+        DatabaseSafetyError,
+        require_controlled_migration,
+    )
 
-        try:
-            with engine.connect() as connection:
-                context.configure(
-                    connection=connection,
-                    **migration_options(connection.dialect.default_schema_name),
-                )
-                with context.begin_transaction():
-                    context.run_migrations()
-        finally:
-            engine.dispose()
+    execution = require_controlled_migration(config)
+    try:
+        context.configure(
+            connection=execution.connection,
+            **migration_options(execution.connection.dialect.default_schema_name),
+        )
+        with context.begin_transaction():
+            context.run_migrations()
     except Exception:
-        # Driver and Settings errors may contain credentials; suppress their chain.
-        raise RuntimeError(
-            "Online migration failed. Verify the approved target and configuration "
-            "without logging credentials."
+        raise DatabaseSafetyError(
+            "Online migration failed; inspect the approved target without logging credentials."
         ) from None
 
 

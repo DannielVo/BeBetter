@@ -124,13 +124,13 @@ The first three exclusions are superseded by the approved scope of Step 2.1.3. T
 
 ### 2.4. D3 — Deletion Strategy
 
-| Relationship | ON DELETE |
-| --- | --- |
-| User → Collection | CASCADE |
-| User → Vocabulary | CASCADE |
-| User → KnownWord | CASCADE |
-| User → ScanSession | CASCADE |
-| Collection → Vocabulary | CASCADE |
+| Relationship             | ON DELETE                        |
+| ------------------------ | -------------------------------- |
+| User → Collection        | CASCADE                          |
+| User → Vocabulary        | CASCADE                          |
+| User → KnownWord         | CASCADE                          |
+| User → ScanSession       | CASCADE                          |
+| Collection → Vocabulary  | CASCADE                          |
 | ScanSession → Vocabulary | SET NULL (`source_scan_id` only) |
 
 - Use database-managed hard deletion.
@@ -254,12 +254,12 @@ backend/
 
 ### 2.9. Implementation and Verification Workflow
 
-| Prompt | Scope |
-| --- | --- |
-| 02A | Repository Preflight & Implementation Plan — Accepted |
-| 02B.1 | ORM Models, Constraints & Relationships |
-| 02B.2 | Alembic Setup & Initial Migration |
-| 02C | Migration Execution & Verification |
+| Prompt | Scope                                                 |
+| ------ | ----------------------------------------------------- |
+| 02A    | Repository Preflight & Implementation Plan — Accepted |
+| 02B.1  | ORM Models, Constraints & Relationships               |
+| 02B.2  | Alembic Setup & Initial Migration                     |
+| 02C    | Migration Execution & Verification                    |
 
 Verification requirements:
 
@@ -293,3 +293,237 @@ Verification requirements:
 - Confirm migration targets and permissions before 02C execution.
 
 These prerequisites do not reopen approved D1–D6. If a prerequisite cannot be satisfied, report the blocker and obtain approval before changing the agreed approach.
+
+## 3. Test Database Configuration & Migration Safety
+
+**Phase:** Phase 2 — Authentication & Database  
+**Milestone:** 2.1 — Database Foundation  
+**Step:** 2.1.3 — ORM & Migration  
+**Status:** Approved  
+**Approval Date:** 2026-12-29
+
+### Database Environments
+
+| Configuration        | Application Database | Test Database                     |
+| -------------------- | -------------------- | --------------------------------- |
+| Supabase Project     | BeBetter             | BeBetter-Test                     |
+| PostgreSQL Version   | 17.12                | 17.12                             |
+| Connection Method    | Session Pooler       | Session Pooler                    |
+| Database Driver      | Psycopg 3            | Psycopg 3                         |
+| Port                 | 5432                 | 5432                              |
+| SSL Mode             | require              | require                           |
+| Environment Variable | `DATABASE_URL`       | `TEST_DATABASE_URL`               |
+| Purpose              | Application data     | Migration and integration testing |
+
+Both databases are hosted in independent Supabase projects.
+
+### D7 — Test Database Environment Configuration
+
+**Decision:** Maintain separate database connection configurations through centralized Pydantic Settings.
+
+- Preserve `DATABASE_URL` for the Application Database.
+- Introduce `TEST_DATABASE_URL` for the Test Database.
+- Represent both database URLs using `SecretStr`.
+- Reuse existing database URL validation requirements.
+- Keep `TEST_DATABASE_URL` optional during normal application execution.
+- Require valid test database configuration when explicitly selecting the Test Database.
+- Update `backend/.env.example` with non-sensitive placeholders.
+- Store actual credentials only in the git-ignored local environment file.
+- Do not configure Test Database credentials in the deployed application environment.
+- Never expose database credentials through logs, exceptions, command arguments, or version control.
+
+### D8 — Explicit Database Target Selection
+
+**Decision:** Require explicit database target selection for every online Alembic operation.
+
+Use Alembic custom arguments to select the database target:
+
+| Command                                 | Behavior                                     |
+| --------------------------------------- | -------------------------------------------- |
+| `alembic upgrade head`                  | Reject: missing target                       |
+| `alembic -x target=test upgrade head`   | Upgrade Test Database                        |
+| `alembic -x target=test downgrade base` | Downgrade Test Database                      |
+| `alembic -x target=app upgrade head`    | Upgrade Application Database                 |
+| `alembic -x target=app downgrade base`  | Reject: prohibited operation                 |
+| `alembic upgrade head --sql`            | Generate offline SQL without database access |
+
+Requirements:
+
+- Supported online targets are `app` and `test`.
+- Reject missing, invalid, or unsupported online targets.
+- Never implicitly select the Application Database.
+- Never fall back to another database when target configuration is missing or invalid.
+- Preserve credential-independent offline SQL generation.
+- Normal FastAPI application execution continues to use `DATABASE_URL`.
+
+### D9 — Database Safety Guards
+
+**Decision:** Enforce database identity validation and operation restrictions before executing online migrations or destructive integration tests.
+
+Requirements:
+
+- Validate the selected database connection configuration.
+- Verify the expected Supabase Project Reference for each database target.
+- Ensure Application and Test Database project references are different.
+- Do not rely solely on connection string inequality to establish database isolation.
+- Reject database configurations that do not match the expected project identity.
+- Reject Application Database downgrade operations.
+- Reject destructive integration testing against the Application Database.
+- Fail closed when target identity cannot be established.
+- Execute safety validation before any schema-changing or destructive operation.
+- Prevent database credential exposure in validation errors and diagnostic output.
+
+The Application Database must never be used as a fallback for testing.
+
+### D10 — Test-first Migration Execution
+
+**Decision:** Validate migrations against the independent Test Database before applying them to the Application Database.
+
+#### Stage 1 — Test Database Migration
+
+1. Verify database target identity and connectivity.
+2. Verify PostgreSQL server compatibility.
+3. Verify the expected initial database schema and migration state.
+4. Execute `upgrade head`.
+5. Verify database schema and migration revision.
+6. Execute `downgrade base`.
+7. Verify removal of migration-managed business tables and related objects.
+8. Execute `upgrade head` again.
+9. Verify the final schema and migration revision.
+
+Downgrade and re-upgrade operations are permitted only on the disposable Test Database.
+
+#### Stage 2 — User Approval Gate
+
+Application Database migration requires:
+
+- Successful Test Database migration verification.
+- Successful downgrade and re-upgrade verification.
+- No unresolved Blocking or Major findings.
+- Explicit user approval.
+
+#### Stage 3 — Application Database Migration
+
+1. Verify Application Database target identity.
+2. Verify PostgreSQL server compatibility.
+3. Verify the expected initial database schema and migration state.
+4. Execute `upgrade head`.
+5. Verify database schema and migration revision.
+6. Confirm that unrelated database objects remain unaffected.
+
+Do not execute downgrade, destructive testing, or unauthorized schema changes against the Application Database.
+
+### D11 — Integration Testing Isolation
+
+**Decision:** Use BeBetter-Test exclusively for live database integration testing.
+
+The Test Database will support:
+
+- Migration upgrade and downgrade verification.
+- Primary key and foreign key enforcement.
+- Unique and check constraint enforcement.
+- Partial unique index enforcement.
+- Duplicate record prevention.
+- Composite ownership constraint enforcement.
+- Cross-user data isolation verification.
+- CASCADE deletion behavior.
+- Selective `ON DELETE SET NULL (source_scan_id)` behavior.
+- Transaction rollback verification.
+
+Requirements:
+
+- Keep integration tests isolated from Application Database data.
+- Require explicit Test Database configuration.
+- Validate database identity before destructive test operations.
+- Use controlled test data and deterministic cleanup.
+- Preserve offline execution of existing unit and regression tests.
+- Do not require live database credentials for the existing offline test suite.
+
+Comprehensive database integration testing belongs to Step 2.1.4 — Testing & Acceptance.
+
+### Implementation Workflow — Prompt 02C
+
+Prompt 02C — Migration Execution & Verification is divided into three implementation stages.
+
+#### Prompt 02C.1 — Test Database Configuration & Safety Guards
+
+Scope:
+
+- Extend centralized environment configuration.
+- Implement explicit Alembic database target selection.
+- Implement database identity validation and safety guards.
+- Update `.env.example`.
+- Implement focused automated tests.
+- Verify existing regression tests.
+- Complete acceptance and Git commit.
+
+Restrictions:
+
+- No live database operations.
+- No migration execution.
+- No modification of the accepted ORM models or initial migration revision.
+
+After acceptance, manually configure the required local environment variables.
+
+#### Prompt 02C.2 — Test Database Migration & Verification
+
+Scope:
+
+- Verify Test Database configuration, identity, and connectivity.
+- Execute initial migration against BeBetter-Test.
+- Verify actual PostgreSQL schema and migration revision.
+- Execute downgrade and verify cleanup.
+- Re-apply the migration and verify the final schema.
+- Report verification evidence for user acceptance.
+
+Restrictions:
+
+- No Application Database migration.
+- No destructive operations against the Application Database.
+- No unauthorized changes to Supabase project configuration.
+
+Stop at the User Approval Gate.
+
+#### Prompt 02C.3 — Application Database Migration & Verification
+
+Prerequisites:
+
+- Prompt 02C.2 accepted.
+- Explicit user approval.
+
+Scope:
+
+- Verify Application Database configuration and identity.
+- Execute the approved initial migration.
+- Verify actual PostgreSQL schema and migration revision.
+- Complete final acceptance of Step 2.1.3.
+
+Restrictions:
+
+- No Application Database downgrade.
+- No destructive integration testing.
+- No unrelated schema modifications.
+
+### Approved Initial Migration
+
+| Attribute                | Value                        |
+| ------------------------ | ---------------------------- |
+| Revision ID              | `c31f07a4d2b8`               |
+| Down Revision            | `None`                       |
+| Migration Name           | `create_database_foundation` |
+| Business Tables          | 5                            |
+| Offline Verification     | Passed                       |
+| Automated Tests          | 96/96 passed                 |
+| Live Migration Execution | Pending                      |
+
+Business tables:
+
+- `users`
+- `collections`
+- `scan_sessions`
+- `known_words`
+- `vocabularies`
+
+The `alembic_version` table is managed by Alembic and is not considered a business table.
+
+The approved initial migration must remain unchanged unless a verified implementation defect requires a correction and receives user approval.

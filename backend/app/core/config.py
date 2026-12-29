@@ -26,12 +26,51 @@ def _is_placeholder(value: str | None) -> bool:
     return False
 
 
+def validate_database_url(value: SecretStr, field_name: str) -> SecretStr:
+    """Validate a URL without returning driver errors or credential-bearing input."""
+    raw_url = value.get_secret_value().strip()
+    if not raw_url:
+        raise ValueError(f"{field_name} must not be empty.")
+
+    try:
+        parsed_url = make_url(raw_url)
+    except Exception:
+        # Never propagate raw URL or driver parse details that may contain credentials.
+        raise ValueError(f"{field_name} is not a valid SQLAlchemy URL.") from None
+
+    if parsed_url.drivername != "postgresql+psycopg":
+        raise ValueError(f"{field_name} must use the 'postgresql+psycopg' driver.")
+
+    if _is_placeholder(parsed_url.username):
+        raise ValueError(f"{field_name} must include a valid database username.")
+
+    if _is_placeholder(parsed_url.password):
+        raise ValueError(f"{field_name} must include a valid database password.")
+
+    if _is_placeholder(parsed_url.host):
+        raise ValueError(f"{field_name} must include a valid database host.")
+
+    if _is_placeholder(parsed_url.database):
+        raise ValueError(f"{field_name} must include a valid database name.")
+
+    if parsed_url.port != 5432:
+        raise ValueError(f"{field_name} must use port 5432.")
+
+    if parsed_url.query.get("sslmode") != "require":
+        raise ValueError(f"{field_name} must specify 'sslmode=require'.")
+
+    return SecretStr(raw_url)
+
+
 class Settings(BaseSettings):
     """Centralized backend application settings loaded from environment."""
 
     APP_NAME: str = "BeBetter"
     APP_ENV: Literal["development", "test", "production"] = "development"
     DATABASE_URL: SecretStr
+    TEST_DATABASE_URL: SecretStr | None = None
+    DATABASE_EXPECTED_PROJECT_REF: str | None = None
+    TEST_DATABASE_EXPECTED_PROJECT_REF: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE_PATH,
@@ -52,38 +91,13 @@ class Settings(BaseSettings):
     @field_validator("DATABASE_URL")
     @classmethod
     def validate_database_url(cls, value: SecretStr) -> SecretStr:
-        raw_url = value.get_secret_value().strip()
-        if not raw_url:
-            raise ValueError("DATABASE_URL must not be empty.")
+        return validate_database_url(value, "DATABASE_URL")
 
-        try:
-            parsed_url = make_url(raw_url)
-        except Exception as exc:
-            # Never propagate raw URL or driver parse details that may contain credentials.
-            raise ValueError("DATABASE_URL is not a valid SQLAlchemy URL.") from exc
-
-        if parsed_url.drivername != "postgresql+psycopg":
-            raise ValueError("DATABASE_URL must use the 'postgresql+psycopg' driver.")
-
-        if _is_placeholder(parsed_url.username):
-            raise ValueError("DATABASE_URL must include a valid database username.")
-
-        if _is_placeholder(parsed_url.password):
-            raise ValueError("DATABASE_URL must include a valid database password.")
-
-        if _is_placeholder(parsed_url.host):
-            raise ValueError("DATABASE_URL must include a valid database host.")
-
-        if _is_placeholder(parsed_url.database):
-            raise ValueError("DATABASE_URL must include a valid database name.")
-
-        if parsed_url.port != 5432:
-            raise ValueError("DATABASE_URL must use port 5432.")
-
-        if parsed_url.query.get("sslmode") != "require":
-            raise ValueError("DATABASE_URL must specify 'sslmode=require'.")
-
-        return SecretStr(raw_url)
+    def require_test_database_url(self) -> SecretStr:
+        """Validate test credentials only when explicitly selecting the test target."""
+        if self.TEST_DATABASE_URL is None:
+            raise ValueError("TEST_DATABASE_URL is required for the test target.")
+        return validate_database_url(self.TEST_DATABASE_URL, "TEST_DATABASE_URL")
 
 
 @lru_cache(maxsize=1)

@@ -1,26 +1,15 @@
 from collections.abc import Generator
 import logging
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.base import Base as Base
 from app.core.config import get_settings
+from app.core.database_engine import create_db_engine as create_db_engine
 
 logger = logging.getLogger(__name__)
-
-
-def create_db_engine(database_url: str) -> Engine:
-    """Create a synchronous SQLAlchemy engine configured for Supabase Session Pooler."""
-    return create_engine(
-        database_url,
-        pool_size=3,
-        max_overflow=2,
-        pool_timeout=30,
-        pool_pre_ping=True,
-        pool_recycle=1800,
-    )
 
 
 engine: Engine = create_db_engine(get_settings().DATABASE_URL.get_secret_value())
