@@ -206,3 +206,99 @@ def test_unused_invalid_test_configuration_does_not_break_application(database_s
 def test_database_name_cannot_embed_another_connection_identity(pooler_url, database):
     with pytest.raises(DatabaseSafetyError):
         session_pooler_project_ref(SecretStr(pooler_url(database=database)))
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "aws-0-ap-southeast-1.pooler.supabase.com",
+        "aws-1-ap-southeast-1.pooler.supabase.com",
+        "aws-0-us-east-1.pooler.supabase.com",
+        "aws-12-eu-central-1.pooler.supabase.com",
+        "aws-2-us-gov-west-1.pooler.supabase.com",
+    ],
+)
+def test_pooler_instances_and_region_shapes_accept_encoded_credentials(
+    database_settings, pooler_url, host, monkeypatch
+):
+    from unittest.mock import Mock
+
+    factory = Mock(side_effect=AssertionError("Engine creation forbidden"))
+    monkeypatch.setattr("app.core.database_engine.create_db_engine", factory)
+    settings = database_settings(
+        TEST_DATABASE_URL=pooler_url(
+            "b" * 20, host=host, password="synthetic@password:with%reserved/characters"
+        )
+    )
+    assert validate_test_database(settings, "test").project_ref == "b" * 20
+    factory.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "aws--ap-southeast-1.pooler.supabase.com",
+        "aws-x-ap-southeast-1.pooler.supabase.com",
+        "aws--1-ap-southeast-1.pooler.supabase.com",
+        "aws-0.pooler.supabase.com",
+        "aws-0-.pooler.supabase.com",
+        "aws-0-ap.pooler.supabase.com",
+        "aws-0-ap-southeast.pooler.supabase.com",
+        "aws-0-ap-1.pooler.supabase.com",
+        "aws-0-ap--southeast-1.pooler.supabase.com",
+        "aws-0-1-ap-southeast.pooler.supabase.com",
+        "aws-0-ap-southeast-x.pooler.supabase.com",
+        "aws-0-ap-south3ast-1.pooler.supabase.com",
+        "aws-0-ap-southeast-1.pooler.supabase.co",
+        "aws-0-ap-southeast-1.pooler.supabase-com",
+        "aws-0-ap-southeast-1.pooler.supabase.com.attacker.invalid",
+        "unexpected.aws-0-ap-southeast-1.pooler.supabase.com",
+    ],
+)
+def test_malformed_regions_instances_and_deceptive_pooler_domains_rejected(
+    pooler_url, host
+):
+    with pytest.raises(DatabaseSafetyError):
+        session_pooler_project_ref(SecretStr(pooler_url(host=host)))
+
+
+@pytest.mark.parametrize("instance", [0, 1])
+def test_unencoded_password_separator_is_not_a_hostname_support_failure(
+    pooler_url, instance
+):
+    from sqlalchemy.engine import make_url
+
+    host = f"aws-{instance}-ap-southeast-1.pooler.supabase.com"
+    encoded = pooler_url("b" * 20, host=host, password="synthetic@password")
+    malformed = encoded.replace("synthetic%40password", "synthetic@password")
+    assert make_url(encoded).host == host
+    assert make_url(malformed).host != host
+    with pytest.raises(DatabaseSafetyError, match="percent-encode") as error:
+        session_pooler_project_ref(SecretStr(malformed))
+    rendered = "".join(traceback.format_exception(error.value))
+    assert malformed not in rendered
+    assert "synthetic@password" not in rendered
+    assert session_pooler_project_ref(SecretStr(encoded)) == "b" * 20
+
+
+@pytest.mark.parametrize("instance", [0, 1])
+@pytest.mark.parametrize("violation", ["mismatch", "same-project", "routing", "app-downgrade", "app-integration"])
+def test_confirmed_hostname_variants_do_not_bypass_existing_guards(
+    database_settings, pooler_url, instance, violation
+):
+    host = f"aws-{instance}-ap-southeast-1.pooler.supabase.com"
+    changes = {"TEST_DATABASE_URL": pooler_url("b" * 20, host=host)}
+    if violation == "mismatch":
+        changes["TEST_DATABASE_EXPECTED_PROJECT_REF"] = "c" * 20
+    elif violation == "same-project":
+        changes["TEST_DATABASE_URL"] = pooler_url("a" * 20, host=host)
+    elif violation == "routing":
+        changes["TEST_DATABASE_URL"] += "&host=invalid.local"
+    settings = database_settings(**changes)
+    with pytest.raises(DatabaseSafetyError):
+        if violation == "app-downgrade":
+            resolve_database_target(settings, "app", "downgrade")
+        elif violation == "app-integration":
+            validate_test_database(settings, "app")
+        else:
+            validate_test_database(settings, "test")

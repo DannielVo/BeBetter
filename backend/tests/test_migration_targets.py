@@ -360,3 +360,22 @@ assert "app.main" not in sys.modules
         capture_output=True, text=True, timeout=30, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("instance", [0, 1])
+def test_ambiguous_url_authority_is_rejected_before_engine_or_connection(
+    database_settings, pooler_url, monkeypatch, instance
+):
+    host = f"aws-{instance}-ap-southeast-1.pooler.supabase.com"
+    encoded = pooler_url("b" * 20, host=host, password="synthetic@password")
+    malformed = encoded.replace("synthetic%40password", "synthetic@password")
+    engine = MagicMock()
+    factory = Mock(return_value=engine)
+    monkeypatch.setattr(migrations, "create_db_engine", factory)
+    with pytest.raises(DatabaseSafetyError, match="percent-encode"):
+        migrations.run_migration(
+            "test", "upgrade", "head",
+            settings=database_settings(TEST_DATABASE_URL=malformed),
+        )
+    factory.assert_not_called()
+    engine.connect.assert_not_called()

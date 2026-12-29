@@ -14,7 +14,9 @@ from app.core.config import Settings, validate_database_url
 
 DatabaseTarget = Literal["app", "test"]
 _PROJECT_REF = re.compile(r"[a-z]{20}")
-_POOLER_HOST = re.compile(r"aws-[0-9]+-[a-z0-9]+(?:-[a-z0-9]+)*\.pooler\.supabase\.com")
+_POOLER_HOST = re.compile(
+    r"aws-[0-9]+-[a-z]+(?:-[a-z]+)+-[0-9]+\.pooler\.supabase\.com"
+)
 _POOLER_USER = re.compile(r"[a-zA-Z_][a-zA-Z0-9_]*\.([a-z]{20})")
 
 
@@ -54,6 +56,11 @@ def session_pooler_project_ref(value: SecretStr) -> str:
         validated = validate_database_url(value, "Selected database URL")
         url = make_url(validated.get_secret_value())
         username = _POOLER_USER.fullmatch(url.username or "")
+        if "@" in (url.host or ""):
+            # Never repair an ambiguous URL or reveal the credential-bearing authority.
+            raise DatabaseSafetyError(
+                "Malformed database URL authority; percent-encode reserved password characters."
+            )
         if (
             username is None
             or _POOLER_HOST.fullmatch((url.host or "").lower()) is None
