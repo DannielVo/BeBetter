@@ -334,46 +334,92 @@ Both databases are hosted in independent Supabase projects.
 
 ### D8 — Explicit Database Target Selection
 
-**Decision:** Require explicit database target selection for every online Alembic operation.
+**Decision:** Require explicit database target selection through a controlled migration entry point for every online Alembic operation.
 
-Use Alembic custom arguments to select the database target:
+Use `backend/app/migrations.py` as the controlled entry point for online migrations. The module provides both CLI and programmatic interfaces that share the same safety validation.
 
-| Command                                 | Behavior                                     |
-| --------------------------------------- | -------------------------------------------- |
-| `alembic upgrade head`                  | Reject: missing target                       |
-| `alembic -x target=test upgrade head`   | Upgrade Test Database                        |
-| `alembic -x target=test downgrade base` | Downgrade Test Database                      |
-| `alembic -x target=app upgrade head`    | Upgrade Application Database                 |
-| `alembic -x target=app downgrade base`  | Reject: prohibited operation                 |
-| `alembic upgrade head --sql`            | Generate offline SQL without database access |
+Alembic remains the underlying migration tool.
+
+| Command                                                 | Behavior                              |
+| ------------------------------------------------------- | ------------------------------------- |
+| `python -m app.migrations --target test upgrade head`   | Upgrade Test Database                 |
+| `python -m app.migrations --target test downgrade base` | Downgrade Test Database               |
+| `python -m app.migrations --target app upgrade head`    | Upgrade Application Database          |
+| `python -m app.migrations --target app downgrade base`  | Reject: prohibited operation          |
+| `python -m app.migrations upgrade head`                 | Reject: missing target                |
+| `alembic upgrade head`                                  | Reject: uncontrolled online operation |
+| `alembic -x target=test upgrade head`                   | Reject: uncontrolled online operation |
+| `alembic upgrade head --sql`                            | Generate offline upgrade SQL          |
+| `alembic downgrade head:base --sql`                     | Generate offline downgrade SQL        |
 
 Requirements:
 
 - Supported online targets are `app` and `test`.
-- Reject missing, invalid, or unsupported online targets.
+- Use `app.migrations` as the controlled entry point for all online migrations.
+- Provide a reusable programmatic interface through `run_migration(target, operation, revision)`.
+- Apply the same safety validation to CLI and programmatic execution.
+- Reject missing, invalid, duplicate, ambiguous, or unsupported targets.
+- Reject unsupported operations and ambiguous revisions.
+- Reject direct online Alembic CLI and programmatic calls outside the controlled execution path.
 - Never implicitly select the Application Database.
 - Never fall back to another database when target configuration is missing or invalid.
-- Preserve credential-independent offline SQL generation.
+- Avoid private Alembic APIs, fragile CLI parsing, and undocumented operation detection mechanisms.
+- Preserve credential-independent and network-free offline SQL generation.
 - Normal FastAPI application execution continues to use `DATABASE_URL`.
 
 ### D9 — Database Safety Guards
 
-**Decision:** Enforce database identity validation and operation restrictions before executing online migrations or destructive integration tests.
+**Decision:** Enforce database identity validation, target isolation, and operation restrictions through reusable safety guards before initializing a migration Engine, establishing a database connection, or executing destructive integration tests.
 
-Requirements:
+#### Expected Database Identity Configuration
+
+| Environment Variable                 | Purpose                                                  |
+| ------------------------------------ | -------------------------------------------------------- |
+| `DATABASE_URL`                       | Application Database connection string                   |
+| `TEST_DATABASE_URL`                  | Test Database connection string                          |
+| `DATABASE_EXPECTED_PROJECT_REF`      | Expected Application Database Supabase Project Reference |
+| `TEST_DATABASE_EXPECTED_PROJECT_REF` | Expected Test Database Supabase Project Reference        |
+
+Expected project references must be obtained independently from the corresponding Supabase project dashboards.
+
+#### Database Identity Validation
 
 - Validate the selected database connection configuration.
-- Verify the expected Supabase Project Reference for each database target.
+- Parse database URLs using SQLAlchemy URL utilities.
+- Extract the Supabase Project Reference from the Session Pooler username.
+- Compare the extracted project reference against the independently configured expected project reference.
 - Ensure Application and Test Database project references are different.
-- Do not rely solely on connection string inequality to establish database isolation.
-- Reject database configurations that do not match the expected project identity.
+- Reject missing, malformed, mismatched, swapped, or same-project configurations.
+- Reject unsupported connection formats and routing overrides that could compromise database identity validation.
+- Do not rely solely on connection string, hostname, or database name inequality to establish database isolation.
+- Fail closed when the configured target identity cannot be established.
+
+#### Operation Safety
+
+- Perform safety validation before initializing a migration Engine or establishing a database connection.
 - Reject Application Database downgrade operations.
 - Reject destructive integration testing against the Application Database.
-- Fail closed when target identity cannot be established.
-- Execute safety validation before any schema-changing or destructive operation.
-- Prevent database credential exposure in validation errors and diagnostic output.
+- Reject direct online Alembic execution outside the controlled migration entry point.
+- Reject unsupported or ambiguous migration operations.
+- Provide reusable Test Database validation through `validate_test_database()` for future integration testing.
+- Prevent unintended Application Database Engine initialization when selecting the Test Database.
+- Preserve proper migration connection and Engine cleanup.
+- Prevent database credential exposure in validation errors, logs, and diagnostic output.
 
 The Application Database must never be used as a fallback for testing.
+
+Setting `APP_ENV=test` must not implicitly switch the application to the Test Database.
+
+#### Verification Boundaries
+
+Configuration-level identity validation verifies that the configured connection identity matches the expected Supabase Project Reference. It does not independently establish the identity of the connected live database.
+
+- Offline safety validation and mocked execution verification are covered by Prompt 02C.1.
+- Live Test Database identity, connectivity, and migration verification are covered by Prompt 02C.2.
+- Live Application Database identity, connectivity, and migration verification are covered by Prompt 02C.3.
+- Comprehensive database integration testing is covered by Step 2.1.4 — Testing & Acceptance.
+
+Safety guards protect operations executed through the controlled application and migration interfaces. They do not prevent direct database modifications performed outside these interfaces, such as through Supabase SQL Editor.
 
 ### D10 — Test-first Migration Execution
 
