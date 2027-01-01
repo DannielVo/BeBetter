@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import importlib
 import io
 import json
@@ -6,6 +7,7 @@ import time
 from pathlib import Path
 from unittest.mock import MagicMock
 from urllib.error import URLError
+from uuid import uuid4
 
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
@@ -13,12 +15,15 @@ import jwt
 from jwt.algorithms import RSAAlgorithm
 from pydantic import ValidationError
 import pytest
+from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.orm import Session
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.core import config  # noqa: E402
+from app.models import User  # noqa: E402
 from app.modules.auth import jwt as auth_jwt  # noqa: E402
 
 DUMMY_DATABASE_URL = (
@@ -141,16 +146,22 @@ def mock_jwks_transport(monkeypatch: pytest.MonkeyPatch, rsa_keys):
 
 @pytest.fixture
 def auth_client(clerk_settings, monkeypatch: pytest.MonkeyPatch):
-    if "app.core.database" in sys.modules:
-        importlib.reload(sys.modules["app.core.database"])
-    if "app.main" in sys.modules:
-        main_mod = importlib.reload(sys.modules["app.main"])
-    else:
-        main_mod = importlib.import_module("app.main")
+    for mod_name in (
+        "app.core.database",
+        "app.modules.auth.dependencies",
+        "app.modules.auth.router",
+        "app.main",
+    ):
+        if mod_name in sys.modules:
+            importlib.reload(sys.modules[mod_name])
+
+    db_mod = importlib.import_module("app.core.database")
+    main_mod = importlib.import_module("app.main")
 
     with TestClient(main_mod.app) as client:
-        yield client, main_mod
+        yield client, main_mod, db_mod.get_db
 
+    main_mod.app.dependency_overrides.clear()
     main_mod.engine.dispose()
 
 
@@ -270,25 +281,35 @@ def test_jwks_caching_and_key_rotation(
     assert mock_jwks_transport["calls"] == 2
 
 
+@pytest.mark.parametrize("method", ["GET", "POST"])
 def test_jwks_outage_returns_http_503(
-    auth_client, rsa_keys, mock_jwks_transport
+    auth_client, rsa_keys, mock_jwks_transport, method
 ):
-    client, _ = auth_client
+    client, main_mod, get_db_dep = auth_client
+    mock_db = MagicMock(spec=Session)
+    main_mod.app.dependency_overrides[get_db_dep] = lambda: mock_db
     mock_jwks_transport["error"] = URLError("connection timed out")
     token = _make_token(rsa_keys["priv1"], kid="key-1")
 
-    response = client.get(
-        "/api/v1/auth/me",
-        headers={"Authorization": f"Bearer {token}"},
-    )
+    try:
+        response = client.request(
+            method,
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    finally:
+        main_mod.app.dependency_overrides.clear()
 
     assert response.status_code == 503
     assert response.json() == {
         "detail": "Authentication service is temporarily unavailable"
     }
     assert token not in response.text
+    mock_db.execute.assert_not_called()
+    mock_db.scalar.assert_not_called()
 
 
+@pytest.mark.parametrize("method", ["GET", "POST"])
 @pytest.mark.parametrize(
     "headers",
     [
@@ -300,49 +321,187 @@ def test_jwks_outage_returns_http_503(
     ],
 )
 def test_missing_or_malformed_bearer_returns_401(
-    auth_client, mock_jwks_transport, headers
+    auth_client, mock_jwks_transport, method, headers
 ):
-    client, _ = auth_client
+    client, main_mod, get_db_dep = auth_client
+    mock_db = MagicMock(spec=Session)
+    main_mod.app.dependency_overrides[get_db_dep] = lambda: mock_db
 
-    response = client.get("/api/v1/auth/me", headers=headers)
+    try:
+        response = client.request(method, "/api/v1/auth/me", headers=headers)
+    finally:
+        main_mod.app.dependency_overrides.clear()
 
     assert response.status_code == 401
     assert response.headers.get("www-authenticate") == "Bearer"
     assert response.json() == {"detail": "Invalid or missing authentication token"}
+    mock_db.execute.assert_not_called()
+    mock_db.scalar.assert_not_called()
 
 
-def test_auth_me_endpoint_success_no_cache_no_db_and_openapi(
+def test_post_auth_me_synchronizes_and_returns_user_response(
     auth_client, rsa_keys, mock_jwks_transport, monkeypatch: pytest.MonkeyPatch
 ):
-    client, main_mod = auth_client
-    connect_spy = MagicMock()
-    monkeypatch.setattr(main_mod.engine, "connect", connect_spy)
+    client, main_mod, get_db_dep = auth_client
+    now = datetime.now(timezone.utc)
+    user_id = uuid4()
+    provisioned_user = User(
+        id=user_id,
+        clerk_user_id="user_2abc123xyz",
+        created_at=now,
+        updated_at=now,
+    )
+    mock_db = MagicMock(spec=Session)
+    main_mod.app.dependency_overrides[get_db_dep] = lambda: mock_db
+
+    from app.modules.auth import router as auth_router
+
+    sync_mock = MagicMock(return_value=provisioned_user)
+    monkeypatch.setattr(auth_router, "sync_user", sync_mock)
 
     token = _make_token(rsa_keys["priv1"], kid="key-1")
-    response = client.get(
-        "/api/v1/auth/me",
-        headers={"Authorization": f"Bearer {token}"},
-    )
+    try:
+        response = client.post(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    finally:
+        main_mod.app.dependency_overrides.clear()
 
     assert response.status_code == 200
-    assert response.json() == {"clerk_user_id": "user_2abc123xyz"}
+    body = response.json()
+    assert body["id"] == str(user_id)
+    assert body["clerk_user_id"] == "user_2abc123xyz"
+    assert set(body.keys()) == {"id", "clerk_user_id", "created_at", "updated_at"}
     assert response.headers.get("cache-control") == "no-store"
     assert response.headers.get("pragma") == "no-cache"
-    connect_spy.assert_not_called()
+    sync_mock.assert_called_once()
+
+
+def test_get_auth_me_returns_existing_user_and_openapi(
+    auth_client, rsa_keys, mock_jwks_transport
+):
+    client, main_mod, get_db_dep = auth_client
+    now = datetime.now(timezone.utc)
+    user_id = uuid4()
+    existing_user = User(
+        id=user_id,
+        clerk_user_id="user_2abc123xyz",
+        created_at=now,
+        updated_at=now,
+    )
+    mock_db = MagicMock(spec=Session)
+    mock_db.scalar.return_value = existing_user
+    main_mod.app.dependency_overrides[get_db_dep] = lambda: mock_db
+
+    token = _make_token(rsa_keys["priv1"], kid="key-1")
+    try:
+        response = client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    finally:
+        main_mod.app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(user_id)
+    assert body["clerk_user_id"] == "user_2abc123xyz"
+    assert set(body.keys()) == {"id", "clerk_user_id", "created_at", "updated_at"}
+    assert response.headers.get("cache-control") == "no-store"
+    assert response.headers.get("pragma") == "no-cache"
+    mock_db.execute.assert_not_called()
+    mock_db.commit.assert_not_called()
 
     openapi = client.get("/openapi.json").json()
-    assert "/api/v1/auth/me" in openapi["paths"]
+    auth_me_paths = openapi["paths"]["/api/v1/auth/me"]
+    assert "get" in auth_me_paths
+    assert "post" in auth_me_paths
     assert "HTTPBearer" in openapi["components"]["securitySchemes"]
 
 
-def test_cors_permits_configured_origin_and_blocks_unauthorized(auth_client):
-    client, _ = auth_client
+def test_get_auth_me_returns_409_when_unprovisioned(
+    auth_client, rsa_keys, mock_jwks_transport
+):
+    client, main_mod, get_db_dep = auth_client
+    mock_db = MagicMock(spec=Session)
+    mock_db.scalar.return_value = None
+    main_mod.app.dependency_overrides[get_db_dep] = lambda: mock_db
+
+    token = _make_token(rsa_keys["priv1"], kid="key-1")
+    try:
+        response = client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    finally:
+        main_mod.app.dependency_overrides.clear()
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "User synchronization required"}
+    mock_db.execute.assert_not_called()
+    mock_db.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+@pytest.mark.parametrize(
+    "db_error,expected_status,expected_detail",
+    [
+        (
+            OperationalError("SELECT 1", {}, Exception("db down secret_url")),
+            503,
+            "Database service is temporarily unavailable",
+        ),
+        (
+            IntegrityError("INSERT", {}, Exception("unexpected constraint")),
+            500,
+            "Internal server error",
+        ),
+    ],
+)
+def test_auth_me_database_errors_return_safe_responses(
+    auth_client,
+    rsa_keys,
+    mock_jwks_transport,
+    method,
+    db_error,
+    expected_status,
+    expected_detail,
+):
+    client, main_mod, get_db_dep = auth_client
+    mock_db = MagicMock(spec=Session)
+    if method == "GET":
+        mock_db.scalar.side_effect = db_error
+    else:
+        mock_db.execute.side_effect = db_error
+    main_mod.app.dependency_overrides[get_db_dep] = lambda: mock_db
+
+    token = _make_token(rsa_keys["priv1"], kid="key-1")
+    try:
+        response = client.request(
+            method,
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    finally:
+        main_mod.app.dependency_overrides.clear()
+
+    assert response.status_code == expected_status
+    assert response.json() == {"detail": expected_detail}
+    assert "secret_url" not in response.text
+    assert token not in response.text
+    mock_db.rollback.assert_called()
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_cors_permits_configured_origin_and_blocks_unauthorized(auth_client, method):
+    client, _, _ = auth_client
 
     allowed = client.options(
         "/api/v1/auth/me",
         headers={
             "Origin": TEST_ORIGIN,
-            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Method": method,
             "Access-Control-Request-Headers": "Authorization,Content-Type",
         },
     )
@@ -354,7 +513,7 @@ def test_cors_permits_configured_origin_and_blocks_unauthorized(auth_client):
         "/api/v1/auth/me",
         headers={
             "Origin": "https://unauthorized.example.com",
-            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Method": method,
             "Access-Control-Request-Headers": "Authorization",
         },
     )
