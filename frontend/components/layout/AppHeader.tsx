@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
 import { ChevronDown, ChevronUp, LogOut, Menu, UserCog, X } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { useAppState } from "@/components/providers/AppStateProvider";
@@ -20,11 +21,13 @@ const NAV_ITEMS = [
 export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, openAuthModal, signOutPreview } = useAppState();
+  const { signOut } = useClerk();
+  const { user, openAuthModal, showToast } = useAppState();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -50,11 +53,21 @@ export function AppHeader() {
     };
   }, []);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
     setDropdownOpen(false);
     setMobileMenuOpen(false);
-    signOutPreview();
-    router.push("/");
+    try {
+      await signOut({ redirectUrl: "/" });
+      setAccountModalOpen(false);
+      showToast("Signed out.");
+      router.replace("/");
+    } catch {
+      showToast("Unable to sign out right now. Please try again.", "error");
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   return (
@@ -184,13 +197,14 @@ export function AppHeader() {
                         type="button"
                         role="menuitem"
                         onClick={handleSignOut}
-                        className="w-full flex items-center gap-3 min-h-[44px] px-4 py-2 text-left text-label-md text-error-text hover:bg-error-background focus-visible:bg-error-background focus-visible:outline-none cursor-pointer transition-colors"
+                        disabled={signingOut}
+                        className="w-full flex items-center gap-3 min-h-[44px] px-4 py-2 text-left text-label-md text-error-text hover:bg-error-background focus-visible:bg-error-background focus-visible:outline-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <LogOut
                           className="w-5 h-5 text-error-text shrink-0"
                           aria-hidden="true"
                         />
-                        <span>Sign Out</span>
+                        <span>{signingOut ? "Signing Out…" : "Sign Out"}</span>
                       </button>
                     </li>
                   </ul>
@@ -277,27 +291,26 @@ export function AppHeader() {
               </div>
             </div>
             <p className="text-label-md text-text-secondary bg-background rounded-input p-4 border border-border">
-              You are viewing BeBetter in local preview mode. Your saved
-              vocabulary, known words, and review history are stored in this
-              browser.
+              You are signed in with your Google account. Your saved vocabulary,
+              known words, and review history are currently stored locally in
+              this browser and are not isolated per account.
             </p>
             <div className="pt-4 border-t border-border flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setAccountModalOpen(false)}
-                className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-surface text-text-primary border border-border-strong text-label-lg hover:bg-background-hover cursor-pointer"
+                disabled={signingOut}
+                className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-surface text-text-primary border border-border-strong text-label-lg hover:bg-background-hover cursor-pointer disabled:opacity-50"
               >
                 Close
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setAccountModalOpen(false);
-                  handleSignOut();
-                }}
-                className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-error text-on-error text-label-lg hover:opacity-90 cursor-pointer"
+                onClick={handleSignOut}
+                disabled={signingOut}
+                className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full bg-error text-on-error text-label-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Sign Out
+                {signingOut ? "Signing Out…" : "Sign Out"}
               </button>
             </div>
           </div>

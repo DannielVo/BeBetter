@@ -1,51 +1,63 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AlertCircle, Loader2, X } from 'lucide-react';
-import { useAppState } from '@/components/providers/AppStateProvider';
-import { BrandLogo } from '@/components/ui/BrandLogo';
+import { useEffect, useState } from "react";
+import { useClerk, useSignIn } from "@clerk/nextjs";
+import { AlertCircle, Loader2, X } from "lucide-react";
+import { useAppState } from "@/components/providers/AppStateProvider";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function AuthModal() {
-  const { authModalOpen, closeAuthModal, signInPreview } = useAppState();
+  const { authModalOpen, closeAuthModal } = useAppState();
   if (!authModalOpen) return null;
-  return (
-    <AuthModalDialog
-      closeAuthModal={closeAuthModal}
-      signInPreview={signInPreview}
-    />
-  );
+  return <AuthModalDialog closeAuthModal={closeAuthModal} />;
 }
 
-function AuthModalDialog({
-  closeAuthModal,
-  signInPreview,
-}: {
-  closeAuthModal: () => void;
-  signInPreview: () => Promise<void>;
-}) {
-  const router = useRouter();
+function AuthModalDialog({ closeAuthModal }: { closeAuthModal: () => void }) {
+  const { loaded: isClerkLoaded } = useClerk();
+  const { signIn } = useSignIn();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !loading) {
+      if (event.key === "Escape" && !loading) {
         closeAuthModal();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [loading, closeAuthModal]);
 
   const handleContinue = async () => {
+    if (loading) return;
+
+    if (!isClerkLoaded || !signIn) {
+      setError(
+        "Authentication service is still loading. Please try again in a moment.",
+      );
+      return;
+    }
+
     setLoading(true);
     setError(null);
+
     try {
-      await signInPreview();
-      router.push('/dashboard');
+      const { error: ssoError } = await signIn.sso({
+        strategy: "oauth_google",
+        redirectUrl: "/dashboard",
+        redirectCallbackUrl: "/sso-callback",
+      });
+
+      if (ssoError) {
+        setError(
+          ssoError.longMessage ||
+            ssoError.message ||
+            "Unable to start Google sign-in right now. Please try again.",
+        );
+        setLoading(false);
+      }
     } catch {
-      setError('Unable to complete sign-in right now. Please try again.');
+      setError("Unable to complete sign-in right now. Please try again.");
       setLoading(false);
     }
   };
@@ -105,13 +117,13 @@ function AuthModalDialog({
           <button
             type="button"
             onClick={handleContinue}
-            disabled={loading}
+            disabled={loading || !isClerkLoaded}
             className="w-full inline-flex items-center justify-center gap-3 min-h-[44px] px-6 py-3 rounded-full bg-surface border border-border-strong text-text-primary text-label-lg hover:bg-background-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin text-primary" aria-hidden="true" />
-                <span>Signing in…</span>
+                <span>Redirecting to Google…</span>
               </>
             ) : (
               <>
@@ -137,10 +149,6 @@ function AuthModalDialog({
               </>
             )}
           </button>
-
-          <p className="text-caption text-text-muted text-center">
-            Preview mode uses a local demo session for Alex Nguyen.
-          </p>
         </div>
       </div>
     </div>
