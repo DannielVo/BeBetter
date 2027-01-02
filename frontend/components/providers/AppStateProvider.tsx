@@ -9,14 +9,17 @@ import {
   useState,
 } from "react";
 import { useUser } from "@clerk/nextjs";
+import { useUserSync } from "@/hooks/useUserSync";
 import {
   KnownWord,
+  LocalUser,
   PartOfSpeech,
   ReaderDocument,
   ReviewHistoryEntry,
   ReviewRating,
   ScanCandidate,
   UserProfile,
+  UserSyncStatus,
   VocabWord,
 } from "@/types";
 import {
@@ -61,6 +64,10 @@ interface AppStateContextValue {
   retryInit: () => void;
 
   user: UserProfile | null;
+  localUser: LocalUser | null;
+  userSyncStatus: UserSyncStatus;
+  userSyncError: string | null;
+  retryUserSync: () => void;
   authModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
@@ -103,6 +110,8 @@ function formatDateLabel(date: Date): string {
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const { isLoaded: isUserLoaded, isSignedIn, user: clerkUser } = useUser();
+  const { localUser, userSyncStatus, userSyncError, retryUserSync } =
+    useUserSync(isUserLoaded, Boolean(isSignedIn));
 
   const [storageInitialized, setStorageInitialized] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
@@ -536,6 +545,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         initError,
         retryInit,
         user,
+        localUser,
+        userSyncStatus,
+        userSyncError,
+        retryUserSync,
         authModalOpen,
         openAuthModal,
         closeAuthModal,
