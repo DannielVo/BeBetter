@@ -1,4 +1,4 @@
-﻿"""Opt-in PostgreSQL integration fixtures restricted to BeBetter-Test."""
+"""Opt-in PostgreSQL integration fixtures restricted to BeBetter-Test."""
 
 from collections import defaultdict
 from collections.abc import Generator
@@ -64,7 +64,7 @@ def live_test_engine(request) -> Generator[Engine, None, None]:
                 revision = connection.exec_driver_sql(
                     "SELECT version_num FROM public.alembic_version"
                 ).scalars().all()
-                assert revision == ["c31f07a4d2b8"]
+                assert revision == ["a8e714b05899"]
                 assert {model.__tablename__ for model in MODELS}.issubset(
                     inspect(connection).get_table_names(schema="public")
                 )

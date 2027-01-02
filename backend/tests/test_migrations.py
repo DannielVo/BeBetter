@@ -30,6 +30,7 @@ from app.core.base import Base  # noqa: E402
 import app.models  # noqa: E402,F401
 
 REVISION = "c31f07a4d2b8"
+HEAD_REVISION = "a8e714b05899"
 TABLE_ORDER = ["users", "collections", "scan_sessions", "known_words", "vocabularies"]
 DIALECT = postgresql.dialect()
 
@@ -103,14 +104,20 @@ def test_configuration_revision_graph_and_history(revision):
     assert config.get_main_option("sqlalchemy.url") is None
     scripts = ScriptDirectory.from_config(config)
     assert Path(scripts.dir) == BACKEND_ROOT / "alembic"
-    assert scripts.get_heads() == [REVISION]
+    assert scripts.get_heads() == [HEAD_REVISION]
     assert scripts.get_bases() == [REVISION]
-    assert [item.revision for item in scripts.walk_revisions()] == [REVISION]
+    assert [item.revision for item in scripts.walk_revisions()] == [
+        HEAD_REVISION,
+        REVISION,
+    ]
     assert revision.down_revision is None
     assert revision.dependencies is None
+    head = scripts.get_revision(HEAD_REVISION)
+    assert head.down_revision == REVISION
     command.heads(config)
     command.history(config)
     assert REVISION in config.stdout.getvalue()
+    assert HEAD_REVISION in config.stdout.getvalue()
     assert "<base>" in config.stdout.getvalue()
 
 
@@ -258,6 +265,9 @@ def test_upgrade_and_downgrade_sql_are_ordered_and_limited_to_owned_objects(offl
         assert "auth." not in sql and "storage." not in sql
         assert "SELECT " not in sql
     assert REVISION in upgrade and REVISION in downgrade
+    assert HEAD_REVISION in upgrade and HEAD_REVISION in downgrade
+    assert "REVOKE ALL PRIVILEGES ON TABLE" in upgrade
+    assert "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public" in upgrade
 
 
 def test_frozen_migration_matches_accepted_orm_ddl(migration_tables):

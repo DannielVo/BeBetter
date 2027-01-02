@@ -49,7 +49,7 @@ The project combines AI-powered language understanding with deterministic busine
 | Learning Algorithm      | Spaced Repetition, SM-2           |
 | Speech                  | Web Speech API                    |
 | Testing                 | Pytest, Vitest                    |
-| Deployment              | Netlify, Render                   |
+| Deployment              | Vercel, Render                    |
 | Version Control         | Git, GitHub                       |
 
 ## System Architecture
@@ -134,6 +134,8 @@ Conventional Commits and non-fast-forward merges (`--no-ff`) are used to maintai
 
 ## Project Status
 
-**Current Phase:** Phase 1 — Planning & Project Foundation.
+**Current Phase:** Phase 2 — Authentication & Database (`In Review` on `feat-auth-database`; pending owner execution of Alembic grants remediation `a8e714b05899` on `BeBetter` Application DB and final merge to `development`).
 
-The project is currently under active development. Planned features, architecture, and deployment details will be updated as development progresses.
+### Current Limitations (Phase 2)
+
+- Local User identity is synchronized with PostgreSQL (`POST /api/v1/auth/me`, `GET /api/v1/auth/me`) and each user is provisioned a Default Collection (`My Vocabulary`), while existing learning data in the UI remains stored in browser `localStorage` and is not yet isolated per account. Full server-side learning data isolation is planned for Phase 3–4 before multi-user production launch.

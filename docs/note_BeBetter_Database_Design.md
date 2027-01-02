@@ -238,6 +238,8 @@
 - Database Access: FastAPI + SQLAlchemy.
 - Frontend không truy cập trực tiếp database.
 - Không sử dụng Supabase Auth.
+- Environments: Tách riêng `BeBetter` Application DB và `BeBetter-Test` Test DB.
+- Database Security: RLS bật trên các bảng ứng dụng; revision `a8e714b05899` thu hồi toàn bộ quyền trên 5 bảng Phase 2 và default table privileges của `postgres` đối với `anon` và `authenticated` (đã xác minh trên `BeBetter-Test`, chờ owner chạy trên Application DB).
 
 ## Implementation Roadmap
 
