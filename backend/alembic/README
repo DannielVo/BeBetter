@@ -1,0 +1,28 @@
+BeBetter database foundation migrations
+
+Run these offline commands from backend/ with its existing virtual environment:
+
+    .\.venv\Scripts\python.exe -m alembic heads
+    .\.venv\Scripts\python.exe -m alembic history
+    .\.venv\Scripts\python.exe -m alembic upgrade head --sql
+    .\.venv\Scripts\python.exe -m alembic downgrade head:base --sql
+
+The --sql commands emit SQL; they do not apply it. Offline mode does not read
+.env, initialize the application Engine, or connect to a database. Keep generated
+SQL out of database consoles until the target and execution are authorized.
+
+Online mode reuses app.core.database.engine and centralized Settings. Never put a
+connection URL in alembic.ini or command arguments. No startup migration is run.
+
+Initial business tables, all in public:
+users -> collections -> scan_sessions -> known_words -> vocabularies.
+The public.alembic_version table is Alembic bookkeeping, not a business table.
+Revision scripts are self-contained; do not import live application models.
+
+Prompt 02C execution prerequisites:
+- Confirm PostgreSQL >=15 and the actual Supabase major version.
+- Approve a separate test database matching that major version.
+- Verify target identity, permissions, and backend-only exposure.
+- Review offline SQL before execution; do not stamp over schema inconsistencies.
+- Destructive rollback/reapply is allowed only on an approved disposable test DB.
+- Preserve all unrelated Supabase objects; never DROP SCHEMA ... CASCADE.

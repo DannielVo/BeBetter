@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 
 import { AppStateProvider } from "@/components/providers/AppStateProvider";
@@ -38,14 +39,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="font-sans bg-background text-text-primary min-h-screen flex flex-col">
-        <AppStateProvider>
-          <SplashScreen />
-          {children}
-          <AuthModal />
-        </AppStateProvider>
-      </body>
-    </html>
+    <ClerkProvider>
+      <html lang="en" className={inter.variable}>
+        <body className="font-sans bg-background text-text-primary min-h-screen flex flex-col">
+          <AppStateProvider>
+            <SplashScreen />
+            {children}
+            <AuthModal />
+          </AppStateProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

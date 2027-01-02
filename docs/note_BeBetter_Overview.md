@@ -144,14 +144,14 @@ Bản demo cần chứng minh được luồng thực tế từ Landing Page →
 | Learning        | Spaced Repetition, SM-2                      | Lịch ôn tập                                 |
 | Speech          | Web Speech API                               | Text-to-Speech phía trình duyệt             |
 | Testing         | Pytest, Vitest                               | Backend và frontend tests                   |
-| Deployment      | Netlify, Render                              | Frontend và backend hosting                 |
+| Deployment      | Vercel, Render                               | Frontend và backend hosting (mục tiêu)      |
 | Architecture    | Decoupled Frontend–Backend, Modular Monolith | Phân tách FE/BE và tổ chức backend          |
 
 ## 9. System Architecture
 
 ```mermaid
 flowchart TD
-    U[User / Browser] --> FE[Next.js Frontend - Netlify]
+    U[User / Browser] --> FE[Next.js Frontend - Vercel]
     FE <--> C[Clerk Authentication]
     FE -->|REST API + Bearer JWT| BE[FastAPI Backend - Render]
     BE -->|JWT verification / JWKS| C
@@ -182,7 +182,9 @@ Người dùng vào Landing Page → Sign In, Get Started hoặc Start Learning 
 
 MVP chỉ bật Google OAuth qua Clerk; không có đăng nhập email/password, đăng ký email riêng hoặc reset/recovery password. Giữ technical OAuth callback routes cần cho Clerk. User chưa đăng nhập truy cập protected route phải có lối vào authentication an toàn qua Landing Page và M01.
 
-Frontend lấy session token → gửi Bearer JWT tới FastAPI → backend xác minh chữ ký và claims → xác định user từ token → kiểm tra quyền sở hữu dữ liệu trước mỗi thao tác. Duy trì session, hỗ trợ sign out và quản lý hồ sơ cơ bản bằng Clerk account dropdown.
+Frontend lấy session token qua `useAuth().getToken()` → gửi Bearer JWT tới FastAPI (`POST /api/v1/auth/me` khi cần đồng bộ session hoặc `GET /api/v1/auth/me` chỉ đọc) → backend xác minh chữ ký qua JWKS (`RS256`, `iss`, `azp`, `exp`, `sts`) → đồng bộ JIT Local User và Default Collection `My Vocabulary` trong một transaction nguyên tử → xác định user qua `get_current_user()` trước mỗi thao tác dữ liệu cá nhân. Protected Layout dùng `UserSyncGate` để hiển thị loading/error/retry trước khi render nội dung protected. Duy trì session, hỗ trợ sign out và quản lý hồ sơ cơ bản bằng Clerk account dropdown.
+
+*Lưu ý phạm vi hiện tại:* Local User đã được đồng bộ với PostgreSQL theo từng tài khoản Clerk, nhưng dữ liệu từ vựng/lịch sử ôn tập hiện vẫn lưu trong `localStorage` của trình duyệt và chưa tách biệt theo tài khoản; việc chuyển sang lưu trữ PostgreSQL theo từng user thuộc Phase 3–4 (bắt buộc trước khi vận hành multi-user thực tế).
 
 ### 10.2. AI Vocabulary Extraction
 
@@ -248,10 +250,10 @@ Mock Gemini và các dịch vụ ngoài trong automated tests để tránh tiêu
 
 | Service    | Vai trò                   |
 | ---------- | ------------------------- |
-| Netlify    | Deploy Next.js frontend   |
+| Vercel     | Deploy Next.js frontend   |
 | Render     | Deploy FastAPI backend    |
 | Clerk      | Authentication và session |
-| Supabase   | Managed PostgreSQL        |
+| Supabase   | Managed PostgreSQL (App DB và Test DB tách biệt; truy cập chỉ qua Backend) |
 | Gemini API | AI inference              |
 
 Frontend cấu hình backend base URL và Clerk public key. Backend cấu hình database connection, Gemini key, Clerk verification settings và allowed origins. Alembic quản lý migration trước khi release; không đưa credentials vào repository.

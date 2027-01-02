@@ -12,6 +12,15 @@ export interface UserProfile {
   avatarUrl: string;
 }
 
+export interface LocalUser {
+  id: string;
+  clerk_user_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type UserSyncStatus = "idle" | "syncing" | "success" | "error";
+
 export interface VocabWord {
   id: string;
   word: string;

@@ -5,16 +5,21 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
+import { useUser } from "@clerk/nextjs";
+import { useUserSync } from "@/hooks/useUserSync";
 import {
   KnownWord,
+  LocalUser,
   PartOfSpeech,
   ReaderDocument,
   ReviewHistoryEntry,
   ReviewRating,
   ScanCandidate,
   UserProfile,
+  UserSyncStatus,
   VocabWord,
 } from "@/types";
 import {
@@ -22,7 +27,6 @@ import {
   INITIAL_READER_DOCUMENT,
   INITIAL_REVIEW_HISTORY,
   INITIAL_SAVED_WORDS,
-  PREVIEW_USER,
   capitalizeWord,
 } from "@/services/mockData";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
@@ -30,7 +34,6 @@ import { CheckCircle2, AlertCircle, X } from "lucide-react";
 const STORAGE_KEY = "bebetter_state_v1";
 
 interface PersistedState {
-  isSignedIn: boolean;
   savedWords: VocabWord[];
   knownWords: KnownWord[];
   reviewHistory: ReviewHistoryEntry[];
@@ -61,11 +64,13 @@ interface AppStateContextValue {
   retryInit: () => void;
 
   user: UserProfile | null;
+  localUser: LocalUser | null;
+  userSyncStatus: UserSyncStatus;
+  userSyncError: string | null;
+  retryUserSync: () => void;
   authModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
-  signInPreview: () => Promise<void>;
-  signOutPreview: () => void;
 
   savedWords: VocabWord[];
   knownWords: KnownWord[];
@@ -104,11 +109,44 @@ function formatDateLabel(date: Date): string {
 }
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  const [isInitialized, setIsInitialized] = useState(false);
+  const { isLoaded: isUserLoaded, isSignedIn, user: clerkUser } = useUser();
+  const { localUser, userSyncStatus, userSyncError, retryUserSync } =
+    useUserSync(isUserLoaded, Boolean(isSignedIn));
+
+  const [storageInitialized, setStorageInitialized] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
 
-  const [isSignedIn, setIsSignedIn] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const user = useMemo<UserProfile | null>(() => {
+    if (!isUserLoaded || !isSignedIn || !clerkUser) {
+      return null;
+    }
+
+    const email = clerkUser.primaryEmailAddress?.emailAddress ?? "";
+    const fullName =
+      clerkUser.fullName?.trim() ||
+      [clerkUser.firstName, clerkUser.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim() ||
+      email ||
+      "BeBetter Learner";
+    const firstName =
+      clerkUser.firstName?.trim() ||
+      fullName.split(/\s+/)[0] ||
+      "Learner";
+
+    return {
+      id: clerkUser.id,
+      name: fullName,
+      firstName,
+      email,
+      avatarUrl: clerkUser.imageUrl || "/images/avatar-alex.jpg",
+    };
+  }, [isUserLoaded, isSignedIn, clerkUser]);
+
+  const isInitialized = storageInitialized && isUserLoaded;
 
   const [savedWords, setSavedWords] =
     useState<VocabWord[]>(INITIAL_SAVED_WORDS);
@@ -128,9 +166,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
-        if (typeof parsed.isSignedIn === "boolean") {
-          setIsSignedIn(parsed.isSignedIn);
-        }
         if (Array.isArray(parsed.savedWords)) {
           setSavedWords(parsed.savedWords);
         }
@@ -148,9 +183,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           setReaderDocumentState(parsed.readerDocument);
         }
       }
-      setIsInitialized(true);
+      setStorageInitialized(true);
     } catch {
-      setIsInitialized(false);
+      setStorageInitialized(false);
       setInitError("Could not restore your local learning data. Please retry.");
     }
   }, []);
@@ -159,7 +194,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
 
-      setIsSignedIn(false);
       setSavedWords(INITIAL_SAVED_WORDS);
       setKnownWords(INITIAL_KNOWN_WORDS);
       setReviewHistory(INITIAL_REVIEW_HISTORY);
@@ -184,10 +218,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [loadFromStorage]);
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!storageInitialized) return;
     try {
       const payload: PersistedState = {
-        isSignedIn,
         savedWords,
         knownWords,
         reviewHistory,
@@ -198,8 +231,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       // ignore quota/private mode errors
     }
   }, [
-    isInitialized,
-    isSignedIn,
+    storageInitialized,
     savedWords,
     knownWords,
     reviewHistory,
@@ -221,18 +253,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
   const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
-
-  const signInPreview = useCallback(async () => {
-    await new Promise((resolve) => window.setTimeout(resolve, 450));
-    setIsSignedIn(true);
-    setAuthModalOpen(false);
-    showToast("Signed in to preview mode as Alex Nguyen.");
-  }, [showToast]);
-
-  const signOutPreview = useCallback(() => {
-    setIsSignedIn(false);
-    showToast("Signed out.");
-  }, [showToast]);
 
   const addSavedWord = useCallback(
     (input: AddWordInput): ActionResult => {
@@ -524,12 +544,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         isInitialized,
         initError,
         retryInit,
-        user: isSignedIn ? PREVIEW_USER : null,
+        user,
+        localUser,
+        userSyncStatus,
+        userSyncError,
+        retryUserSync,
         authModalOpen,
         openAuthModal,
         closeAuthModal,
-        signInPreview,
-        signOutPreview,
         savedWords,
         knownWords,
         reviewHistory,

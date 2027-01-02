@@ -120,9 +120,9 @@ Branch: `feat-database-foundation`. Feature hỗ trợ: AUTH-02, VOC-01–03, AI
 - [ ] Tạo Supabase project, kết nối PostgreSQL từ FastAPI qua SQLAlchemy.
 - [ ] Thiết kế schema tối thiểu cho user identity, collection, vocabulary, Known Words và nội dung scan cần dùng lại; chốt uniqueness trước migration.
 - [ ] Tạo Alembic migration, constraints và index cần thiết; kiểm tra connection pooling.
-- [ ] Kiểm thử migration và truy vấn trên database test riêng.
+- [ ] Kiểm thử migration và truy vấn trên database test riêng (`BeBetter-Test`), gồm kiểm tra grants/RLS.
 
-**Acceptance:** Migration chạy được trên database mới; dữ liệu có ownership rõ ràng; constraint chống trùng theo quy tắc đã duyệt; credentials chỉ ở backend.
+**Acceptance:** Migration chạy được trên database mới; dữ liệu có ownership rõ ràng; constraint chống trùng theo quy tắc đã duyệt; credentials chỉ ở backend; thu hồi quyền thừa của `anon`/`authenticated` trên Application DB (`a8e714b05899`).
 
 #### 2.2 — Clerk Authentication
 
@@ -253,9 +253,9 @@ Branch: `fix-release-hardening`.
 
 Branch: `deploy-production`. Dependency: 6.1.
 
-- [ ] Kiểm tra quota/điều khoản free tier; cấu hình Clerk production, Supabase, Gemini, Render và Netlify.
+- [ ] Kiểm tra quota/điều khoản free tier; cấu hình Clerk production, Supabase, Gemini, Render và Vercel.
 - [ ] Chạy Alembic migration trên môi trường deploy; cấu hình HTTPS, allowed origins và environment variables.
-- [ ] Deploy FastAPI lên Render, Next.js lên Netlify; kiểm tra Landing → M01 → Google OAuth → Dashboard và luồng học thật trên URL public; kiểm tra user mới/user quay lại, hủy/lỗi, session, sign out và protected routes.
+- [ ] Deploy FastAPI lên Render, Next.js lên Vercel; kiểm tra Landing → M01 → Google OAuth → Dashboard và luồng học thật trên URL public; kiểm tra user mới/user quay lại, hủy/lỗi, session, sign out và protected routes.
 - [ ] README: giới thiệu, features đã làm, stack, architecture, setup, env names, test commands, demo link và limitations.
 - [ ] Chuẩn bị ảnh/video demo nếu có thời gian; ghi nhận kết quả test thực tế; cập nhật tiến độ và tag đúng version release.
 
@@ -299,8 +299,8 @@ Status: `Not Started` → `In Progress` → `In Review` → `Done`; `Blocked` n�
 | --------- | ----------- | ------------------ |
 | 1.1       | Not Started | —                  |
 | 1.2       | Not Started | —                  |
-| 2.1       | Not Started | —                  |
-| 2.2       | Not Started | —                  |
+| 2.1       | In Review   | Schema, migrations (`c31f07a4d2b8` + `a8e714b05899` trên `BeBetter-Test`), pooling và Test DB integration pass; đang chờ owner chạy `a8e714b05899` trên `BeBetter` Application DB |
+| 2.2       | In Review   | Clerk Google OAuth, JWT verification (`POST`/`GET /api/v1/auth/me`), `UserSyncGate` và E2E pass; dữ liệu học tập `localStorage` chưa tách theo user (hoãn sang Phase 3–4); chờ nghiệm thu cuối sau khi chạy migration `a8e714b05899` trên App DB |
 | 3.1       | Not Started | —                  |
 | 3.2       | Not Started | —                  |
 | 3.3       | Not Started | —                  |
@@ -337,7 +337,7 @@ Sau mỗi milestone, cập nhật status, commit/PR, test command và kết qu�
 - [ ] Scan ảnh/text thật, lọc trùng, xác nhận, lưu và CRUD vocabulary.
 - [ ] Flashcards, SM-2, due queue, history và dashboard hoạt động với dữ liệu thật.
 - [ ] Pytest/Vitest, production build và smoke test public pass.
-- [ ] Netlify/Render public URL hoạt động, HTTPS, secrets và CORS đúng cấu hình.
+- [ ] Vercel/Render public URL hoạt động, HTTPS, secrets và CORS đúng cấu hình.
 - [ ] README, demo link, limitations và release tag đúng phiên bản.
 
 ### Bổ sung nếu release v1.2

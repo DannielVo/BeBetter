@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
+import { UserSyncGate } from "@/components/auth/UserSyncGate";
 
 export default function ProtectedLayout({
   children,
@@ -9,7 +10,9 @@ export default function ProtectedLayout({
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <AppHeader />
-      <div className="flex-1 flex flex-col">{children}</div>
+      <div className="flex-1 flex flex-col">
+        <UserSyncGate>{children}</UserSyncGate>
+      </div>
       <PublicFooter />
     </div>
   );
